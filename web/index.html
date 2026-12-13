@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var extRe = /(chrome|moz|safari)-extension:\/\//i;
+        function isExtensionError(filename, err) {
+          if (typeof filename === 'string' && extRe.test(filename)) return true;
+          var stack = err && typeof err.stack === 'string' ? err.stack : '';
+          var msg = err && typeof err.message === 'string' ? err.message : String(err || '');
+          return extRe.test(stack) || /Failed to connect to MetaMask/i.test(msg);
+        }
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (e && isExtensionError(e.filename, e.error || e.message)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (e) {
+            if (e && isExtensionError('', e.reason)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var qTheme = params.get('theme');
+          var stored = window.localStorage ? window.localStorage.getItem('paneldml_theme') : null;
+          var theme = qTheme === 'light' || qTheme === 'dark' ? qTheme : stored === 'light' ? 'light' : 'dark';
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>paneldml – Panel-Native Double Machine Learning</title>
+    <meta
+      name="description"
+      content="Run leakage-free Panel Double Machine Learning in Python, R, and Stata with fold-isolated HDFE, Bai IFE, multi-way CGM clustering, and a pure-Rust faer core."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="paneldml" />
+    <meta property="og:title" content="paneldml – Panel-Native Double Machine Learning" />
+    <meta
+      property="og:description"
+      content="Run leakage-free Panel Double Machine Learning in Python, R, and Stata with fold-isolated HDFE, Bai IFE, multi-way CGM clustering, and a pure-Rust faer core."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="paneldml – Panel-Native Double Machine Learning" />
+    <meta
+      name="twitter:description"
+      content="Fold-isolated HDFE, Interactive Fixed Effects, Multi-Way CGM Clustering, and Simultaneous Wild Bootstrap across Python, R, and Stata."
+    />
+    <script>
+      (function () {
+        try {
+          var canonical = window.location.origin + window.location.pathname;
+          var link = document.createElement('link');
+          link.rel = 'canonical';
+          link.href = canonical;
+          document.head.appendChild(link);
+          var ogUrl = document.createElement('meta');
+          ogUrl.setAttribute('property', 'og:url');
+          ogUrl.content = canonical;
+          document.head.appendChild(ogUrl);
+        } catch (e) {}
+      })();
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "paneldml",
+            "codeRepository": "https://github.com/azontoghost/paneldml",
+            "license": "https://opensource.org/licenses/MIT",
+            "programmingLanguage": ["Rust", "Python", "R", "Stata", "WebAssembly"],
+            "runtimePlatform": "Linux, macOS, Windows, Browser WASM",
+            "author": {
+              "@type": "Person",
+              "name": "Samuel Asumadu Sarkodie"
+            },
+            "description": "Cross-language Panel-Native Double/Debiased Machine Learning with high-dimensional additive and interactive fixed effects, leakage-free panel cross-fitting, multi-way clustering, and simultaneous wild cluster bootstrap."
+          },
+          {
+            "@type": "WebApplication",
+            "name": "paneldml Technical Workbench",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "All",
+            "description": "Interactive panel DML workbench featuring live in-browser CSV estimation, fixest/reghdfe/DoubleML code transpilation, Monte Carlo coverage diagnostics, and JSS manuscript export.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "ScholarlyArticle",
+            "headline": "paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in Python, R, and Stata",
+            "author": {
+              "@type": "Person",
+              "name": "Samuel Asumadu Sarkodie"
+            },
+            "isPartOf": {
+              "@type": "Periodical",
+              "name": "Journal of Statistical Software"
+            },
+            "keywords": [
+              "Double Machine Learning",
+              "Panel Data",
+              "High-Dimensional Fixed Effects",
+              "Interactive Fixed Effects",
+              "Multi-Way Clustering",
+              "Local Projections",
+              "Wild Cluster Bootstrap",
+              "Rust",
+              "Python",
+              "R",
+              "Stata"
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Public+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-canvas text-ink antialiased selection:bg-accent-soft selection:text-accent">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,285 @@
+{
+  "generated_utc": "2026-12-13T21:08:57.351441+00:00",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.10.8",
+  "mc_reps": 80,
+  "total_elapsed_sec": 40.08,
+  "scenarios": [
+    {
+      "id": "dgp1_linear_twfe",
+      "title": "DGP 1: Linear Correlated Two-Way FE",
+      "n_obs": 1080,
+      "reps": 80,
+      "methods": {
+        "Linear TWFE OLS": {
+          "truth": 1.8,
+          "mean_est": 1.80049,
+          "bias": 0.00049,
+          "rmse": 0.02347,
+          "emp_sd": 0.02361,
+          "mean_se": 0.02642,
+          "se_sd_ratio": 1.119,
+          "coverage_95": 97.5
+        },
+        "paneldml PLPR (within + unit K-fold)": {
+          "truth": 1.8,
+          "mean_est": 1.7996,
+          "bias": -0.0004,
+          "rmse": 0.02443,
+          "emp_sd": 0.02458,
+          "mean_se": 0.02567,
+          "se_sd_ratio": 1.044,
+          "coverage_95": 96.2
+        },
+        "paneldml PLPR (within + two-way)": {
+          "truth": 1.8,
+          "mean_est": 1.79936,
+          "bias": -0.00064,
+          "rmse": 0.02605,
+          "emp_sd": 0.02621,
+          "mean_se": 0.02684,
+          "se_sd_ratio": 1.024,
+          "coverage_95": 95.0
+        }
+      }
+    },
+    {
+      "id": "dgp2_nonlinear_cre",
+      "title": "DGP 2: Nonlinear Confounding (CRE + Pure-Rust GBDT)",
+      "n_obs": 2160,
+      "reps": 80,
+      "methods": {
+        "Naive TWFE OLS": {
+          "truth": 2.0,
+          "mean_est": 3.13651,
+          "bias": 1.13651,
+          "rmse": 1.13663,
+          "emp_sd": 0.01621,
+          "mean_se": 0.01724,
+          "se_sd_ratio": 1.063,
+          "coverage_95": 0.0
+        },
+        "paneldml PLPR (CRE + Lasso)": {
+          "truth": 2.0,
+          "mean_est": 3.13598,
+          "bias": 1.13598,
+          "rmse": 1.13607,
+          "emp_sd": 0.01488,
+          "mean_se": 0.01576,
+          "se_sd_ratio": 1.059,
+          "coverage_95": 0.0
+        },
+        "paneldml PLPR (CRE + Rust GBDT)": {
+          "truth": 2.0,
+          "mean_est": 2.00324,
+          "bias": 0.00324,
+          "rmse": 0.02421,
+          "emp_sd": 0.02414,
+          "mean_se": 0.02093,
+          "se_sd_ratio": 0.867,
+          "coverage_95": 92.5
+        }
+      }
+    },
+    {
+      "id": "dgp3_ar1_time_shocks",
+      "title": "DGP 3: AR(1) Serial Persistence & Common Time Shocks",
+      "n_obs": 1260,
+      "reps": 80,
+      "methods": {
+        "Naive HC1 SE (unit split)": {
+          "truth": 1.6,
+          "mean_est": 1.59999,
+          "bias": -1e-05,
+          "rmse": 0.0386,
+          "emp_sd": 0.03885,
+          "mean_se": 0.02387,
+          "se_sd_ratio": 0.615,
+          "coverage_95": 80.0
+        },
+        "1-Way Unit Cluster SE": {
+          "truth": 1.6,
+          "mean_est": 1.59999,
+          "bias": -1e-05,
+          "rmse": 0.0386,
+          "emp_sd": 0.03885,
+          "mean_se": 0.03753,
+          "se_sd_ratio": 0.966,
+          "coverage_95": 95.0
+        },
+        "paneldml (embargoed two-way + 2-way CGM)": {
+          "truth": 1.6,
+          "mean_est": 1.60182,
+          "bias": 0.00182,
+          "rmse": 0.03222,
+          "emp_sd": 0.03237,
+          "mean_se": 0.03335,
+          "se_sd_ratio": 1.03,
+          "coverage_95": 96.2
+        }
+      }
+    },
+    {
+      "id": "dgp4_ife",
+      "title": "DGP 4: Rank-2 Bai Interactive Fixed Effects (T=24)",
+      "n_obs": 1920,
+      "reps": 80,
+      "methods": {
+        "Additive TWFE (within)": {
+          "truth": 1.5,
+          "mean_est": 2.68762,
+          "bias": 1.18762,
+          "rmse": 1.18851,
+          "emp_sd": 0.04643,
+          "mean_se": 0.0413,
+          "se_sd_ratio": 0.89,
+          "coverage_95": 0.0
+        },
+        "paneldml Bai IFE (IC_p2)": {
+          "truth": 1.5,
+          "mean_est": 1.51654,
+          "bias": 0.01654,
+          "rmse": 0.02718,
+          "emp_sd": 0.0217,
+          "mean_se": 0.02068,
+          "se_sd_ratio": 0.953,
+          "coverage_95": 87.5
+        },
+        "paneldml Bai IFE + Split-Panel Jackknife": {
+          "truth": 1.5,
+          "mean_est": 1.50757,
+          "bias": 0.00757,
+          "rmse": 0.07302,
+          "emp_sd": 0.07308,
+          "mean_se": 0.02068,
+          "se_sd_ratio": 0.283,
+          "coverage_95": 83.8
+        }
+      }
+    },
+    {
+      "id": "dgp5_plpiv",
+      "title": "DGP 5: Endogenous Treatment & Bartik IV",
+      "n_obs": 1200,
+      "reps": 80,
+      "methods": {
+        "PLPR (No IV, Endogenous)": {
+          "truth": 2.2,
+          "mean_est": 2.79325,
+          "bias": 0.59325,
+          "rmse": 0.59368,
+          "emp_sd": 0.02289,
+          "mean_se": 0.02091,
+          "se_sd_ratio": 0.914,
+          "coverage_95": 0.0
+        },
+        "paneldml PLPIV (CGM 2-way)": {
+          "truth": 2.2,
+          "mean_est": 2.20183,
+          "bias": 0.00183,
+          "rmse": 0.04492,
+          "emp_sd": 0.04517,
+          "mean_se": 0.04156,
+          "se_sd_ratio": 0.92,
+          "coverage_95": 92.5,
+          "mean_first_stage_f": 1054.6,
+          "mean_ar_p_value": 0.0
+        }
+      }
+    },
+    {
+      "id": "dgp6_dynamic_abdml",
+      "title": "DGP 6: Dynamic Predetermined Feedback (T=6, Nickell Bias)",
+      "n_obs": 1320,
+      "reps": 80,
+      "methods": {
+        "Within-FE PLPR (Nickell biased)": {
+          "truth": 1.4,
+          "mean_est": 1.25934,
+          "bias": -0.14066,
+          "rmse": 0.14251,
+          "emp_sd": 0.02301,
+          "mean_se": 0.03767,
+          "se_sd_ratio": 1.637,
+          "coverage_95": 0.0
+        },
+        "paneldml ABDML (Helmert FOD)": {
+          "truth": 1.4,
+          "mean_est": 1.40239,
+          "bias": 0.00239,
+          "rmse": 0.1181,
+          "emp_sd": 0.11882,
+          "mean_se": 0.10818,
+          "se_sd_ratio": 0.91,
+          "coverage_95": 88.8,
+          "mean_first_stage_f": 25.9
+        }
+      }
+    },
+    {
+      "id": "dgp7_staggered_did",
+      "title": "DGP 7: Staggered Adoption Dynamic Ramp",
+      "n_obs": 1200,
+      "reps": 80,
+      "methods": {
+        "Naive Static TWFE OLS": {
+          "truth": 1.75,
+          "mean_est": 1.8428,
+          "bias": 0.0928,
+          "rmse": 0.13283,
+          "emp_sd": 0.09564,
+          "mean_se": 0.06959,
+          "se_sd_ratio": 0.728,
+          "coverage_95": 67.5
+        },
+        "paneldml StaggeredDiD (DR NYT)": {
+          "truth": 1.75,
+          "mean_est": 1.76264,
+          "bias": 0.01264,
+          "rmse": 0.06729,
+          "emp_sd": 0.06651,
+          "mean_se": 0.06619,
+          "se_sd_ratio": 0.995,
+          "coverage_95": 93.8,
+          "pretrend_pass_pct": 91.2
+        }
+      }
+    },
+    {
+      "id": "runtime_scaling",
+      "title": "Wall-Clock Runtime Scaling (Pure Rust vs scikit-learn)",
+      "rows": [
+        {
+          "panel_shape": "200x15 (n=3000, p=12)",
+          "n_obs": 3000,
+          "rust_lasso_ms": 79.37,
+          "sklearn_lassocv_ms": 338.15,
+          "lasso_speedup_x": 4.26,
+          "rust_gbdt_ms": 44.89,
+          "sklearn_hgb_ms": 840.17,
+          "gbdt_speedup_x": 18.72
+        },
+        {
+          "panel_shape": "400x15 (n=6000, p=12)",
+          "n_obs": 6000,
+          "rust_lasso_ms": 81.12,
+          "sklearn_lassocv_ms": 294.9,
+          "lasso_speedup_x": 3.64,
+          "rust_gbdt_ms": 83.78,
+          "sklearn_hgb_ms": 939.01,
+          "gbdt_speedup_x": 11.21
+        },
+        {
+          "panel_shape": "800x15 (n=12000, p=12)",
+          "n_obs": 12000,
+          "rust_lasso_ms": 219.62,
+          "sklearn_lassocv_ms": 458.31,
+          "lasso_speedup_x": 2.09,
+          "rust_gbdt_ms": 221.4,
+          "sklearn_hgb_ms": 951.58,
+          "gbdt_speedup_x": 4.3
+        }
+      ]
+    }
+  ]
+}

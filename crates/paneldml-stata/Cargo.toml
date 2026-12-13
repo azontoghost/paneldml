@@ -1,0 +1,26 @@
+# crates/paneldml-stata/Cargo.toml
+[package]
+name = "paneldml-stata"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Stata Plugin Interface (SPI) cdylib bindings for paneldml-core."
+build = "build.rs"
+
+[features]
+default = []
+mock-spi = []
+
+[lib]
+name = "paneldml_stata"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+paneldml-core = { path = "../paneldml-core" }
+faer = { workspace = true }
+
+[build-dependencies]
+cc = { workspace = true }

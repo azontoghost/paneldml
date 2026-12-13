@@ -1,0 +1,6 @@
+{
+  "name": "paneldml — Feature Specification & Architecture Workbench",
+  "description": "Cross-language Panel-Native Double Machine Learning feature specification for Python, R, and Stata with a shared Rust core, multi-way clustering, fixed effects, and GPU acceleration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,28 @@
+name: Cross-Language Numerical Parity & Benchmarks
+
+on: [push, pull_request]
+
+jobs:
+  rust-core-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run pure-Rust HDFE, CGM, resampling & PLPR unit tests
+        run: cargo test --workspace --release -- --nocapture
+
+  cross-host-parity:
+    needs: rust-core-unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Python abi3 wheel (maturin)
+        run: maturin develop --release -m crates/paneldml-py/Cargo.toml
+      - name: Build & install R package with vendored crates
+        run: R CMD INSTALL r/
+      - name: Build Stata Linux64 .plugin binary
+        run: |
+          cargo build --release -p paneldml-stata
+          cp target/release/libpaneldml_stata.so stata/paneldml_Unix_x86_64.plugin
+      - name: Assert < 1e-10 relative parity across Python, R & Stata (all 5 models)
+        run: cargo test --test cross_host_parity --release -- --nocapture

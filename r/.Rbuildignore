@@ -1,0 +1,10 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^src/rust/target$
+^src/rust/vendor$
+^src/rust/\.cargo$
+^src/.*\.o$
+^src/.*\.so$
+^src/.*\.dll$
+^README\.Rmd$
+^LICENSE\.md$

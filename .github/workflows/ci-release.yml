@@ -1,0 +1,273 @@
+# .github/workflows/ci-release.yml
+name: paneldml Tri-Language CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Pure-Rust Core Verification
+  # ---------------------------------------------------------------------------
+  rust-core-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --exclude paneldml-py --exclude paneldml-r -- -D warnings
+      - run: cargo test -p paneldml-core --all-targets --release
+      - run: cargo test -p paneldml-stata --features mock-spi --release
+      - run: cargo test -p paneldml-wasm --release
+
+  web-workbench-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: python scripts/sync_web_artifacts.py --check
+      - working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run test
+          npm run build
+
+  # ---------------------------------------------------------------------------
+  # 2. Python abi3 Wheels & Source Distribution (maturin)
+  # ---------------------------------------------------------------------------
+  build-python-wheels:
+    needs: rust-core-check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64
+            manylinux: manylinux2014
+          - os: ubuntu-latest
+            target: aarch64
+            manylinux: manylinux2014
+          - os: macos-14
+            target: aarch64
+            manylinux: auto
+          - os: macos-14
+            target: x86_64
+            manylinux: auto
+          - os: windows-latest
+            target: x64
+            manylinux: auto
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release --out dist --manifest-path crates/paneldml-py/Cargo.toml --compatibility ${{ matrix.manylinux }}
+          manylinux: ${{ matrix.manylinux }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-wheels-${{ matrix.os }}-${{ matrix.target }}
+          path: dist/*.whl
+
+  build-python-sdist:
+    needs: rust-core-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist --manifest-path crates/paneldml-py/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-sdist
+          path: dist/*.tar.gz
+
+  # ---------------------------------------------------------------------------
+  # 3. R CRAN Offline Vendoring & Cross-OS R CMD check --as-cran
+  # ---------------------------------------------------------------------------
+  build-r-tarball:
+    needs: rust-core-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: r-lib/actions/setup-r@v2
+      - run: bash scripts/vendor_r_cran.sh
+      - run: R CMD build --no-manual r/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r-cran-tarball
+          path: paneldml_*.tar.gz
+
+  check-r-cran:
+    needs: build-r-tarball
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: r-cran-tarball
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: r-lib/actions/setup-r@v2
+      - run: R CMD check --as-cran --no-manual paneldml_*.tar.gz
+
+  # ---------------------------------------------------------------------------
+  # 4. Stata 4-OS SPI Plugins + Symbol Audit + Bundle
+  # ---------------------------------------------------------------------------
+  build-stata-plugins:
+    needs: rust-core-check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rust_target: x86_64-unknown-linux-gnu
+            lib_name: libpaneldml_stata.so
+            plugin_name: paneldml_linux64.plugin
+          - os: macos-14
+            rust_target: aarch64-apple-darwin
+            lib_name: libpaneldml_stata.dylib
+            plugin_name: paneldml_mac_arm64.plugin
+          - os: macos-14
+            rust_target: x86_64-apple-darwin
+            lib_name: libpaneldml_stata.dylib
+            plugin_name: paneldml_mac_x86_64.plugin
+          - os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            lib_name: paneldml_stata.dll
+            plugin_name: paneldml_win64.plugin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - run: cargo build -p paneldml-stata --release --target ${{ matrix.rust_target }}
+      - name: Rename plugin & verify Stata SPI C-ABI exports (stata_call + pginit)
+        shell: bash
+        run: |
+          mkdir -p stata-out
+          cp target/${{ matrix.rust_target }}/release/${{ matrix.lib_name }} stata-out/${{ matrix.plugin_name }}
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            dumpbin /EXPORTS stata-out/${{ matrix.plugin_name }} | grep -E "stata_call|pginit"
+          else
+            nm -gU stata-out/${{ matrix.plugin_name }} | grep -E "stata_call|pginit"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stata-plugin-${{ matrix.plugin_name }}
+          path: stata-out/${{ matrix.plugin_name }}
+
+  bundle-stata-package:
+    needs: build-stata-plugins
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stata-plugin-*
+          path: stata
+          merge-multiple: true
+      - run: cd stata && zip -r ../paneldml_stata_bundle.zip *.ado *.sthlp *.pkg stata.toc *.plugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stata-bundle
+          path: paneldml_stata_bundle.zip
+
+  # ---------------------------------------------------------------------------
+  # 5. Cross-Language Numerical Parity Gate (< 1e-10 tolerance)
+  # ---------------------------------------------------------------------------
+  cross-language-equivalence:
+    needs: [build-python-wheels, build-r-tarball, bundle-stata-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: r-lib/actions/setup-r@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-wheels-ubuntu-latest-x86_64
+          path: artifacts/py
+      - uses: actions/download-artifact@v4
+        with:
+          name: r-cran-tarball
+          path: artifacts/r
+      - uses: actions/download-artifact@v4
+        with:
+          name: stata-bundle
+          path: artifacts/stata
+      - run: pip install artifacts/py/*.whl numpy pandas scipy
+      - run: R CMD INSTALL artifacts/r/paneldml_*.tar.gz
+      - run: unzip -o artifacts/stata/paneldml_stata_bundle.zip -d artifacts/stata/unpacked
+      - name: Run Python pytest suite against built wheel
+        run: pytest -v python/tests/test_paneldml.py
+      - name: Run 11-metric Python vs. R + Stata Plugin Parity Suite
+        run: python scripts/verify_equivalence.py --stata-dir artifacts/stata/unpacked --tol 1e-10
+
+  # ---------------------------------------------------------------------------
+  # 6. Automated PyPI OIDC Trusted Publishing & GitHub Release (on v* tags)
+  # ---------------------------------------------------------------------------
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [cross-language-equivalence, build-python-sdist, check-r-cran]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: python-*
+          path: release/pypi
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: r-cran-tarball
+          path: release/assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: stata-bundle
+          path: release/assets
+      - name: Publish Python wheels & sdist to PyPI via OIDC
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: release/pypi
+      - name: Create GitHub Release with SHA256 checksums
+        run: |
+          cp release/pypi/* release/assets/
+          (cd release/assets && sha256sum * > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/assets/*
+          generate_release_notes: true

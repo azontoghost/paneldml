@@ -1,0 +1,305 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "katex/dist/katex.min.css";
+
+/* ============================================================================
+ * Dual-Theme Semantic Palette Tokens
+ *  - Light Theme (Editorial Cream): #e8e3dc warm broadsheet paper + crimson red
+ *  - Dark Theme (Default):          #0f0f0f charcoal slate + high-fidelity red
+ * ============================================================================ */
+:root {
+  color-scheme: light;
+
+  /* Editorial Cream Broadsheet Surfaces */
+  --theme-canvas: #e8e3dc;
+  --theme-header: rgba(232, 227, 220, 0.94);
+  --theme-surface: #f4f0e9;
+  --theme-surface-subtle: #ede8df;
+  --theme-surface-muted: #dfd8ce;
+  --theme-surface-hover: #e5dfd5;
+  --theme-surface-active: #faf7f2;
+
+  /* High-Contrast Charcoal Typography */
+  --theme-ink: #171614;
+  --theme-ink-strong: #262421;
+  --theme-ink-secondary: #433f3a;
+  --theme-ink-muted: #655f57;
+  --theme-ink-faint: #847d73;
+
+  /* Broadsheet Hairline Rules */
+  --theme-rule: #cbc2b5;
+  --theme-rule-subtle: #dbd4c9;
+  --theme-rule-strong: #b4aa9b;
+
+  /* High-Fidelity Editorial Red Accent */
+  --theme-accent: #b91c1c;
+  --theme-accent-hover: #991b1b;
+  --theme-accent-bright: #dc2626;
+  --theme-accent-soft: rgba(185, 28, 28, 0.085);
+  --theme-accent-soft-strong: rgba(185, 28, 28, 0.14);
+  --theme-accent-border: rgba(185, 28, 28, 0.32);
+
+  /* Semantic Status (Editorial Print Ink) */
+  --theme-positive: #115e4b;
+  --theme-positive-soft: rgba(17, 94, 75, 0.09);
+  --theme-positive-border: rgba(17, 94, 75, 0.28);
+
+  --theme-warn: #9a5510;
+  --theme-warn-soft: rgba(154, 85, 16, 0.1);
+  --theme-warn-border: rgba(154, 85, 16, 0.3);
+
+  /* Code Inkwell (High-Contrast Dark Terminal on Cream Paper) */
+  --theme-code-bg: #171614;
+  --theme-code-header: #211f1d;
+  --theme-code-border: #33302c;
+  --theme-code-ink: #f0ece4;
+  --theme-code-muted: #a69f95;
+
+  /* Display Headline Font (Editorial Broadsheet Serif) */
+  --theme-display-font: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Charcoal Slate Surfaces starting at #0f0f0f */
+  --theme-canvas: #0f0f0f;
+  --theme-header: rgba(15, 15, 15, 0.92);
+  --theme-surface: #161618;
+  --theme-surface-subtle: #1c1c1f;
+  --theme-surface-muted: #222226;
+  --theme-surface-hover: #28282d;
+  --theme-surface-active: #27272c;
+
+  /* High-Contrast Alabaster Typography */
+  --theme-ink: #f4f2ee;
+  --theme-ink-strong: #e4e1db;
+  --theme-ink-secondary: #b5b0a8;
+  --theme-ink-muted: #8c877f;
+  --theme-ink-faint: #68645e;
+
+  /* Charcoal Slate Hairline Borders */
+  --theme-rule: #2a2a2f;
+  --theme-rule-subtle: #202024;
+  --theme-rule-strong: #3d3d44;
+
+  /* High-Fidelity Crimson Red Accent */
+  --theme-accent: #e53935;
+  --theme-accent-hover: #c62828;
+  --theme-accent-bright: #ff5252;
+  --theme-accent-soft: rgba(229, 57, 53, 0.13);
+  --theme-accent-soft-strong: rgba(229, 57, 53, 0.22);
+  --theme-accent-border: rgba(229, 57, 53, 0.38);
+
+  /* Semantic Status (Luminous Dark Workspace) */
+  --theme-positive: #34d399;
+  --theme-positive-soft: rgba(52, 211, 153, 0.11);
+  --theme-positive-border: rgba(52, 211, 153, 0.3);
+
+  --theme-warn: #fbbf24;
+  --theme-warn-soft: rgba(251, 191, 36, 0.11);
+  --theme-warn-border: rgba(251, 191, 36, 0.3);
+
+  /* Code Inkwell (Deep Obsidian) */
+  --theme-code-bg: #09090b;
+  --theme-code-header: #121215;
+  --theme-code-border: #27272c;
+  --theme-code-ink: #f1efe9;
+  --theme-code-muted: #9a968f;
+
+  /* Display Headline Font (Precision Technical Sans in Dark Charcoal Mode) */
+  --theme-display-font: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@theme inline {
+  --font-display: var(--theme-display-font);
+  --font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: var(--theme-canvas);
+  --color-header: var(--theme-header);
+  --color-surface: var(--theme-surface);
+  --color-surface-subtle: var(--theme-surface-subtle);
+  --color-surface-muted: var(--theme-surface-muted);
+  --color-surface-hover: var(--theme-surface-hover);
+  --color-surface-active: var(--theme-surface-active);
+
+  --color-ink: var(--theme-ink);
+  --color-ink-strong: var(--theme-ink-strong);
+  --color-ink-secondary: var(--theme-ink-secondary);
+  --color-ink-muted: var(--theme-ink-muted);
+  --color-ink-faint: var(--theme-ink-faint);
+
+  --color-rule: var(--theme-rule);
+  --color-rule-subtle: var(--theme-rule-subtle);
+  --color-rule-strong: var(--theme-rule-strong);
+
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-accent-bright: var(--theme-accent-bright);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-accent-soft-strong: var(--theme-accent-soft-strong);
+  --color-accent-border: var(--theme-accent-border);
+
+  --color-positive: var(--theme-positive);
+  --color-positive-soft: var(--theme-positive-soft);
+  --color-positive-border: var(--theme-positive-border);
+
+  --color-warn: var(--theme-warn);
+  --color-warn-soft: var(--theme-warn-soft);
+  --color-warn-border: var(--theme-warn-border);
+
+  --color-code-bg: var(--theme-code-bg);
+  --color-code-header: var(--theme-code-header);
+  --color-code-border: var(--theme-code-border);
+  --color-code-ink: var(--theme-code-ink);
+  --color-code-muted: var(--theme-code-muted);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--theme-ink);
+    background-color: var(--theme-canvas);
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2 {
+    font-family: var(--font-display);
+  }
+
+  h3, h4 {
+    font-family: var(--font-sans);
+  }
+
+  code, pre, kbd, samp {
+    font-family: var(--font-mono);
+  }
+
+  input[type="range"] {
+    accent-color: var(--theme-accent);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--theme-accent);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.katex-display {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+.katex {
+  font-size: 1.02em;
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+/* Accessible Chart & Publication Monograph Palettes (Pure White Publication Plates) */
+[data-palette="default"] {
+  --chart-primary: #1d4e89;
+  --chart-secondary: #0f766e;
+  --chart-accent: #b07d2b;
+  --chart-terracotta: #c86d2d;
+  --chart-danger: #9f1d35;
+  --chart-plum: #6b3fa0;
+  --chart-band: #c5d7ea;
+  --chart-muted: #475569;
+}
+
+[data-palette="okabe-ito"] {
+  --chart-primary: #0072b2;
+  --chart-secondary: #009e73;
+  --chart-accent: #e69f00;
+  --chart-terracotta: #d55e00;
+  --chart-danger: #cc79a7;
+  --chart-plum: #56b4e9;
+  --chart-band: #b3dcf2;
+  --chart-muted: #475569;
+}
+
+[data-palette="grayscale"] {
+  --chart-primary: #0f172a;
+  --chart-secondary: #475569;
+  --chart-accent: #64748b;
+  --chart-terracotta: #475569;
+  --chart-danger: #334155;
+  --chart-plum: #1e293b;
+  --chart-band: #cbd5e1;
+  --chart-muted: #64748b;
+  filter: grayscale(100%) contrast(1.06);
+}
+
+@media print {
+  @page {
+    margin: 14mm 16mm;
+  }
+  header,
+  footer,
+  .no-print,
+  input[type="range"],
+  button[role="tab"] {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 10.5pt !important;
+  }
+  section {
+    break-before: auto;
+    page-break-before: auto;
+  }
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  table,
+  svg,
+  pre {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  pre {
+    white-space: pre-wrap !important;
+    border: 1px solid #d4d4d8 !important;
+    background: #fafafa !important;
+    color: #111111 !important;
+  }
+}

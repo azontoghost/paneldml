@@ -1,0 +1,20 @@
+# crates/paneldml-r/Cargo.toml
+[package]
+name = "paneldml-r"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "extendr R bindings for paneldml-core."
+
+[lib]
+name = "paneldml"
+crate-type = ["staticlib"]
+
+[dependencies]
+paneldml-core = { path = "../paneldml-core" }
+extendr-api = { workspace = true }
+faer = { workspace = true }
+bytemuck = { workspace = true }

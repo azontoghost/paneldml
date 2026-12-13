@@ -1,0 +1,44 @@
+v 3
+d 'PANELDML': module for Panel-Native Double/Debiased Machine Learning
+d
+d paneldml implements Panel-Native Double/Debiased Machine Learning (DML)
+d backed by a multi-threaded compiled Rust core (paneldml-core). It supports
+d Partially Linear Panel Regression (PLPR), Panel IV (PLPIV), Interactive
+d Panel Models (IRM), Dynamic Local Projection DML (LPDML), and CATE_Panel
+d (BLP / GATES / CLAN) with fold-isolated HDFE absorption, Correlated Random
+d Effects (CRE), Bai (2009) Interactive Fixed Effects (IFE), leakage-free
+d two-way panel cross-fitting, multi-way Cameron-Gelbach-Miller clustering,
+d Driscoll-Kraay / Panel Newey-West HAC variance estimators, and multi-way
+d wild cluster multiplier bootstraps for simultaneous uniform bands.
+d
+d KW: double machine learning
+d KW: panel data
+d KW: fixed effects
+d KW: interactive fixed effects
+d KW: multi-way clustering
+d KW: local projections
+d KW: wild cluster bootstrap
+d KW: heterogeneous treatment effects
+d
+d Requires: Stata version 17
+d Distribution-Date: 20261209
+d
+d Author: SA Sarkodie, El99Link Research & Technologies
+d Support: email asumadusarkodiesamuel@yahoo.com
+d URL: https://github.com/azontoghost/paneldml
+d
+f paneldml.ado
+f paneldml.sthlp
+f paneldml_sens.ado
+f paneldml_sens.sthlp
+f paneldml_diag.ado
+f paneldml_diag.sthlp
+f paneldml_cate.ado
+f paneldml_cate.sthlp
+g WIN64 paneldml_win64.plugin
+g WIN64A paneldml_win64.plugin
+g MACARM64 paneldml_mac_arm64.plugin
+g OSX.ARM64 paneldml_mac_arm64.plugin
+g MACINTEL64 paneldml_mac_x86_64.plugin
+g OSX.X8664 paneldml_mac_x86_64.plugin
+g LINUX64 paneldml_linux64.plugin

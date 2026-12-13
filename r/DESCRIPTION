@@ -1,0 +1,35 @@
+Package: paneldml
+Title: Panel-Native Double/Debiased Machine Learning
+Version: 0.1.0
+Authors@R: person(
+    given = "SA",
+    family = "Sarkodie",
+    role = c("aut", "cre"),
+    email = "asumadusarkodiesamuel@yahoo.com"
+  )
+Description: Implements Panel-Native Double/Debiased Machine Learning (DML)
+    backed by a pure-Rust linear algebra core ('faer'). Supports fold-isolated
+    high-dimensional fixed effects (HDFE), correlated random effects (CRE),
+    Bai interactive fixed effects (IFE), leakage-free panel cross-fitting,
+    multi-way Cameron-Gelbach-Miller and Driscoll-Kraay variance-covariance
+    estimation, simultaneous wild cluster multiplier bootstraps, and CATE
+    heterogeneity analysis (BLP, GATES, CLAN).
+Copyright: see inst/AUTHORS for bundled Rust crate copyrights
+License: MIT + file LICENSE
+Encoding: UTF-8
+RoxygenNote: 7.3.2
+Depends:
+    R (>= 4.1.0)
+Imports:
+    stats,
+    utils
+Suggests:
+    ggplot2,
+    mlr3,
+    mlr3learners,
+    patchwork,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+SystemRequirements: Cargo (rustc package manager), rustc (>= 1.78)
+URL: https://github.com/azontoghost/paneldml
+BugReports: https://github.com/azontoghost/paneldml/issues

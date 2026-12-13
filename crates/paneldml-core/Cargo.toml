@@ -1,0 +1,21 @@
+# crates/paneldml-core/Cargo.toml
+[package]
+name = "paneldml-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.78"
+description = "Pure-Rust core for Panel-Native Double/Debiased Machine Learning (HDFE, IFE, multi-way CGM/HAC VCE, wild bootstrap, and CATE)."
+authors = ["SA Sarkodie <asumadusarkodiesamuel@yahoo.com>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/azontoghost/paneldml"
+
+[lib]
+name = "paneldml_core"
+path = "src/lib.rs"
+
+[dependencies]
+faer = { workspace = true }
+rayon = { workspace = true }
+rand = { workspace = true }
+rand_chacha = { workspace = true }
+thiserror = { workspace = true }
