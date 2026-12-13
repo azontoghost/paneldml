@@ -176,7 +176,7 @@ def make_fig2_micro_ovb_gates(data: dict[str, Any]) -> None:
     ax_b.set_ylabel("Conditional Wage Elasticity", fontsize=9.5, fontweight="semibold")
     ax_b.set_xticks(q_idx)
     ax_b.set_xticklabels(gates["group_labels"], fontsize=9.2)
-    style_editorial_legend(ax_b, loc="lower left")
+    style_editorial_legend(ax_b, loc="lower right")
 
     add_editorial_footer(
         fig,
