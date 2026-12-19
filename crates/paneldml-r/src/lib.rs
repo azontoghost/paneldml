@@ -7,6 +7,8 @@ use faer::mat::from_raw_parts;
 use faer::{Mat, MatRef};
 use paneldml_core::data::PanelView;
 use paneldml_core::diagnostics::{run_panel_diagnostics, DiagnosticsConfig};
+use paneldml_core::estimators::ab_dml::{fit_abdml_parallel, fit_abdml_sequential, AbDmlConfig};
+use paneldml_core::estimators::ipcw::{fit_ipcw_parallel, fit_ipcw_sequential, IpcwConfig};
 use paneldml_core::estimators::irm::{
     fit_irm_parallel, fit_irm_sequential, IrmConfig, IrmEstimand, IrmFeStrategy,
 };
@@ -17,6 +19,8 @@ use paneldml_core::estimators::plpiv::{fit_plpiv_parallel, fit_plpiv_sequential,
 use paneldml_core::estimators::plpr::{
     fit_plpr_parallel, fit_plpr_sequential, FeStrategy, PlprConfig,
 };
+use paneldml_core::estimators::policy_tree::{fit_policy_tree, PolicyTreeConfig};
+use paneldml_core::estimators::ppml::{fit_ppml_parallel, fit_ppml_sequential, PpmlConfig};
 use paneldml_core::estimators::staggered_did::{
     fit_staggered_did_parallel, fit_staggered_did_sequential, ControlGroup, StaggeredDidConfig,
 };
@@ -36,6 +40,7 @@ use paneldml_core::vce::hac::{
     compute_driscoll_kraay_vce, compute_panel_newey_west_vce, BandwidthSelection, HacConfig,
     KernelType,
 };
+use paneldml_core::vce::spatial::{compute_conley_vce, compute_dyadic_vce, ConleyConfig};
 
 // ---------------------------------------------------------------------------
 // Tier 2 R Callback Bridge & Hybrid Learner Dispatch (Main-Thread Safe)
@@ -1159,6 +1164,332 @@ pub(crate) fn parse_resampling_r(
 }
 
 // ---------------------------------------------------------------------------
+// 7. Frontier R Entrypoints: ABDML, PPML_DML, IPCW_Panel, Conley/Dyadic VCE, PolicyTree
+// ---------------------------------------------------------------------------
+
+#[extendr]
+pub fn fit_abdml_r(
+    y: &[f64],
+    d: &[f64],
+    x: RMatrix<f64>,
+    unit_id: &[i32],
+    time_id: &[i32],
+    cluster_list: List,
+    ml_y_cb: Nullable<Function>,
+    ml_d_cb: Nullable<Function>,
+    ml_z_cb: Nullable<Function>,
+    config_list: List,
+) -> Result<List> {
+    let x_view = rmatrix_as_matref(&x);
+    let u_u32 = checked_i32_to_u32_slice(unit_id, "unit_id")?;
+    let t_u32 = checked_i32_to_u32_slice(time_id, "time_id")?;
+    let cl_vecs = extract_u32_id_list(&cluster_list)?;
+    let panel = PanelView {
+        y,
+        d,
+        x: x_view,
+        z: None,
+        unit_id: u_u32,
+        time_id: t_u32,
+        fe_groups: vec![],
+        clusters: cl_vecs,
+    };
+    let n_lags = get_list_i32(&config_list, "n_lags")? as usize;
+    let include_lagged_y = get_list_bool(&config_list, "include_lagged_y")?;
+    let absorb_time_fe = get_list_bool(&config_list, "absorb_time_fe")?;
+    let k_unit_folds = get_list_i32(&config_list, "k_unit_folds")? as usize;
+    let n_reps = (get_list_i32(&config_list, "n_reps")? as usize).max(1);
+    let null_theta = get_list_f64(&config_list, "null_theta")?;
+    let seed = get_list_i32(&config_list, "seed")? as u64;
+    let ly_str = get_list_str(&config_list, "learner_y")?;
+    let ld_str = get_list_str(&config_list, "learner_d")?;
+    let lz_str = get_list_str(&config_list, "learner_z")?;
+
+    let ly = resolve_hybrid_learner(ml_y_cb, &ly_str, seed.wrapping_add(11))?;
+    let ld = resolve_hybrid_learner(ml_d_cb, &ld_str, seed.wrapping_add(29))?;
+    let lz = resolve_hybrid_learner(ml_z_cb, &lz_str, seed.wrapping_add(47))?;
+
+    let cfg = AbDmlConfig {
+        n_lags,
+        include_lagged_y,
+        absorb_time_fe,
+        k_unit_folds,
+        n_reps,
+        null_theta,
+        seed,
+        ..Default::default()
+    };
+
+    let res = if ly.is_thread_safe() && ld.is_thread_safe() && lz.is_thread_safe() {
+        fit_abdml_parallel(&panel, &ly, &ld, &lz, &cfg)
+    } else {
+        fit_abdml_sequential(&panel, &ly, &ld, &lz, &cfg)
+    }
+    .map_err(|e| Error::Other(e.to_string()))?;
+
+    Ok(list!(
+        theta = res.theta,
+        se = res.se,
+        t_stat = res.t_stat,
+        p_value = res.p_value,
+        first_stage_f = res.first_stage_f,
+        ar_chi2 = res.ar_chi2,
+        ar_p_value = res.ar_p_value,
+        n_obs = res.n_obs as i32,
+        n_instruments = res.n_instruments as i32,
+        min_clusters = res.min_clusters as i32,
+        y_fod_tilde = res.y_fod_tilde,
+        d_fod_tilde = res.d_fod_tilde,
+        scores = res.scores,
+        jacobian = res.jacobian
+    ))
+}
+
+#[extendr]
+pub fn fit_ppml_r(
+    y: &[f64],
+    d: &[f64],
+    x: RMatrix<f64>,
+    unit_id: &[i32],
+    time_id: &[i32],
+    fe_list: List,
+    cluster_list: List,
+    ml_y_cb: Nullable<Function>,
+    ml_d_cb: Nullable<Function>,
+    config_list: List,
+) -> Result<List> {
+    let x_view = rmatrix_as_matref(&x);
+    let u_u32 = checked_i32_to_u32_slice(unit_id, "unit_id")?;
+    let t_u32 = checked_i32_to_u32_slice(time_id, "time_id")?;
+    let fe_vecs = extract_u32_id_list(&fe_list)?;
+    let cl_vecs = extract_u32_id_list(&cluster_list)?;
+    let panel = PanelView {
+        y,
+        d,
+        x: x_view,
+        z: None,
+        unit_id: u_u32,
+        time_id: t_u32,
+        fe_groups: fe_vecs,
+        clusters: cl_vecs,
+    };
+
+    let resamp_str = get_list_str(&config_list, "resampling")?;
+    let k_unit = get_list_i32(&config_list, "k_unit")? as usize;
+    let k_time = get_list_i32(&config_list, "k_time")? as usize;
+    let embargo = get_list_i32(&config_list, "embargo")? as usize;
+    let n_reps = (get_list_i32(&config_list, "n_reps")? as usize).max(1);
+    let seed = get_list_i32(&config_list, "seed")? as u64;
+    let ly_str = get_list_str(&config_list, "learner_y")?;
+    let ld_str = get_list_str(&config_list, "learner_d")?;
+    let ly = resolve_hybrid_learner(ml_y_cb, &ly_str, seed.wrapping_add(11))?;
+    let ld = resolve_hybrid_learner(ml_d_cb, &ld_str, seed.wrapping_add(29))?;
+
+    let cfg = PpmlConfig {
+        resampling: parse_resampling_r(&resamp_str, k_unit, k_time, embargo)?,
+        n_reps,
+        seed,
+        ..Default::default()
+    };
+    let res = if ly.is_thread_safe() && ld.is_thread_safe() {
+        fit_ppml_parallel(&panel, &ly, &ld, &cfg)
+    } else {
+        fit_ppml_sequential(&panel, &ly, &ld, &cfg)
+    }
+    .map_err(|e| Error::Other(e.to_string()))?;
+
+    Ok(list!(
+        theta = res.theta,
+        se = res.se,
+        n_obs = res.n_obs as i32,
+        n_zeros = res.n_zeros as i32,
+        iterations = res.iterations as i32,
+        converged = res.converged,
+        min_clusters = res.min_clusters as i32,
+        mu_hat = res.mu_hat,
+        d_tilde = res.d_tilde,
+        scores = res.scores,
+        jacobian = res.jacobian
+    ))
+}
+
+#[extendr]
+pub fn fit_ipcw_r(
+    y: &[f64],
+    d: &[f64],
+    x: RMatrix<f64>,
+    observed: &[i32],
+    unit_id: &[i32],
+    time_id: &[i32],
+    fe_list: List,
+    cluster_list: List,
+    ml_y_cb: Nullable<Function>,
+    ml_d_cb: Nullable<Function>,
+    ml_s_cb: Nullable<Function>,
+    config_list: List,
+) -> Result<List> {
+    let x_view = rmatrix_as_matref(&x);
+    let u_u32 = checked_i32_to_u32_slice(unit_id, "unit_id")?;
+    let t_u32 = checked_i32_to_u32_slice(time_id, "time_id")?;
+    let fe_vecs = extract_u32_id_list(&fe_list)?;
+    let cl_vecs = extract_u32_id_list(&cluster_list)?;
+    let obs_u8: Vec<u8> = observed.iter().map(|&v| u8::from(v != 0)).collect();
+    let panel = PanelView {
+        y,
+        d,
+        x: x_view,
+        z: None,
+        unit_id: u_u32,
+        time_id: t_u32,
+        fe_groups: fe_vecs,
+        clusters: cl_vecs,
+    };
+
+    let fe_str = get_list_str(&config_list, "fe_strategy")?;
+    let resamp_str = get_list_str(&config_list, "resampling")?;
+    let k_unit = get_list_i32(&config_list, "k_unit")? as usize;
+    let k_time = get_list_i32(&config_list, "k_time")? as usize;
+    let embargo = get_list_i32(&config_list, "embargo")? as usize;
+    let trimming = get_list_f64(&config_list, "trimming_threshold")?;
+    let n_reps = (get_list_i32(&config_list, "n_reps")? as usize).max(1);
+    let seed = get_list_i32(&config_list, "seed")? as u64;
+    let ly_str = get_list_str(&config_list, "learner_y")?;
+    let ld_str = get_list_str(&config_list, "learner_d")?;
+    let ls_str = get_list_str(&config_list, "learner_s")?;
+    let ly = resolve_hybrid_learner(ml_y_cb, &ly_str, seed.wrapping_add(11))?;
+    let ld = resolve_hybrid_learner(ml_d_cb, &ld_str, seed.wrapping_add(29))?;
+    let ls = resolve_hybrid_learner(ml_s_cb, &ls_str, seed.wrapping_add(43))?;
+
+    let cfg = IpcwConfig {
+        fe_strategy: parse_fe_strategy_r(&fe_str)?,
+        resampling: parse_resampling_r(&resamp_str, k_unit, k_time, embargo)?,
+        trimming_threshold: trimming,
+        n_reps,
+        seed,
+        ..Default::default()
+    };
+    let res = if ly.is_thread_safe() && ld.is_thread_safe() && ls.is_thread_safe() {
+        fit_ipcw_parallel(&panel, &obs_u8, &ly, &ld, &ls, &cfg)
+    } else {
+        fit_ipcw_sequential(&panel, &obs_u8, &ly, &ld, &ls, &cfg)
+    }
+    .map_err(|e| Error::Other(e.to_string()))?;
+
+    Ok(list!(
+        theta = res.theta,
+        se = res.se,
+        n_total = res.n_total as i32,
+        n_observed = res.n_observed as i32,
+        attrition_rate = res.attrition_rate,
+        effective_sample_size = res.effective_sample_size,
+        min_propensity = res.min_propensity,
+        min_clusters = res.min_clusters as i32,
+        weights = res.weights,
+        scores = res.scores,
+        jacobian = res.jacobian
+    ))
+}
+
+#[extendr]
+pub fn conley_vce_r(
+    scores: &[f64],
+    jacobian: f64,
+    lat: &[f64],
+    lon: &[f64],
+    time_id: Nullable<&[i32]>,
+    cutoff_km: f64,
+) -> Result<List> {
+    let n = scores.len();
+    let mut s_mat = Mat::<f64>::zeros(n, 1);
+    for i in 0..n {
+        s_mat[(i, 0)] = scores[i];
+    }
+    let mut j_mat = Mat::<f64>::zeros(1, 1);
+    j_mat[(0, 0)] = jacobian;
+    let time_owned: Option<Vec<u32>> = match time_id {
+        Nullable::NotNull(t) => Some(checked_i32_to_u32_slice(t, "time_id")?.to_vec()),
+        Nullable::Null => None,
+    };
+    let cfg = ConleyConfig { cutoff_km, ..Default::default() };
+    let res = compute_conley_vce(
+        s_mat.as_ref(),
+        j_mat.as_ref(),
+        lat,
+        lon,
+        time_owned.as_deref(),
+        &cfg,
+    )
+    .map_err(|e| Error::Other(e.to_string()))?;
+    Ok(list!(
+        se = res.se[0],
+        active_pairs = res.active_pairs as i32,
+        psd_adjusted = res.psd_adjusted
+    ))
+}
+
+#[extendr]
+pub fn dyadic_vce_r(
+    scores: &[f64],
+    jacobian: f64,
+    origin_id: &[i32],
+    dest_id: &[i32],
+) -> Result<List> {
+    let n = scores.len();
+    let mut s_mat = Mat::<f64>::zeros(n, 1);
+    for i in 0..n {
+        s_mat[(i, 0)] = scores[i];
+    }
+    let mut j_mat = Mat::<f64>::zeros(1, 1);
+    j_mat[(0, 0)] = jacobian;
+    let o_u32 = checked_i32_to_u32_slice(origin_id, "origin_id")?;
+    let d_u32 = checked_i32_to_u32_slice(dest_id, "dest_id")?;
+    let res = compute_dyadic_vce(s_mat.as_ref(), j_mat.as_ref(), o_u32, d_u32, 1, true)
+        .map_err(|e| Error::Other(e.to_string()))?;
+    Ok(list!(
+        se = res.se[0],
+        active_pairs = res.active_pairs as i32,
+        psd_adjusted = res.psd_adjusted
+    ))
+}
+
+#[extendr]
+pub fn fit_policy_tree_r(
+    gamma: &[f64],
+    moderators: RMatrix<f64>,
+    moderator_names: Vec<String>,
+    cluster_list: List,
+    depth: i32,
+    unit_cost: f64,
+    min_leaf_share: f64,
+) -> Result<List> {
+    let mod_ref = rmatrix_as_matref(&moderators);
+    let cl_vecs = extract_u32_id_list(&cluster_list)?;
+    let cfg = PolicyTreeConfig {
+        depth: depth.max(1) as usize,
+        unit_cost,
+        min_leaf_share,
+        n_thresholds: 12,
+        vce: CgmConfig::default(),
+    };
+    let res = fit_policy_tree(gamma, mod_ref, &moderator_names, &cl_vecs, &cfg)
+        .map_err(|e| Error::Other(e.to_string()))?;
+    let acts_i32: Vec<i32> = res.actions.into_iter().map(i32::from).collect();
+    Ok(list!(
+        depth = res.depth as i32,
+        policy_value = res.policy_value,
+        policy_se = res.policy_se,
+        always_treat_value = res.always_treat_value,
+        gain_over_always_treat = res.gain_over_always_treat,
+        treated_share = res.treated_share,
+        root_feature = res.root_feature,
+        root_threshold = res.root_threshold,
+        actions = acts_i32,
+        rules = res.rules,
+        n_obs = res.n_obs as i32
+    ))
+}
+
+// ---------------------------------------------------------------------------
 // Module Registration (exposes R_init_paneldml_extendr to r/src/entrypoint.c)
 // ---------------------------------------------------------------------------
 
@@ -1169,6 +1500,12 @@ extendr_module! {
     fn fit_irm_r;
     fn fit_lpdml_r;
     fn fit_staggered_did_r;
+    fn fit_abdml_r;
+    fn fit_ppml_r;
+    fn fit_ipcw_r;
+    fn conley_vce_r;
+    fn dyadic_vce_r;
+    fn fit_policy_tree_r;
     fn solve_superlearner_weights_r;
     fn wild_bootstrap_r;
     fn ovb_sensitivity_r;

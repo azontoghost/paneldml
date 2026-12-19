@@ -4,14 +4,18 @@ use paneldml_core::{
     data::PanelView,
     diagnostics::{run_panel_diagnostics, DiagnosticsConfig},
     estimators::{
+        ab_dml::{fit_abdml_parallel, AbDmlConfig},
         cate::{
             estimate_gates_parallel, estimate_moderator_blp, CateBlpConfig, CateGatesConfig,
             CateSignal,
         },
+        ipcw::{fit_ipcw_parallel, IpcwConfig},
         irm::{fit_irm_parallel, IrmConfig, IrmEstimand, IrmFeStrategy},
         lpdml::{fit_lpdml_parallel, LpDmlConfig, LpOutcomeSpec},
         plpiv::{fit_plpiv_parallel, PlpivConfig},
         plpr::{fit_plpr_parallel, FeStrategy, PlprConfig},
+        policy_tree::{fit_policy_tree, PolicyTreeConfig},
+        ppml::{fit_ppml_parallel, PpmlConfig},
         staggered_did::{fit_staggered_did_parallel, ControlGroup, StaggeredDidConfig},
     },
     fe::ife::{estimate_bai_ife_slope, IfeConfig, RankSelection},
@@ -25,6 +29,7 @@ use paneldml_core::{
         bootstrap::{WildBootstrapConfig, WildWeight},
         cluster::CgmConfig,
         hac::{compute_driscoll_kraay_vce, compute_panel_newey_west_vce, BandwidthSelection, HacConfig, KernelType},
+        spatial::{compute_conley_vce, compute_dyadic_vce, ConleyConfig},
     },
 };
 use std::collections::HashMap;
@@ -65,6 +70,7 @@ struct CachedHorizonState {
     clusters: Vec<Vec<u32>>,
 }
 
+#[allow(dead_code)]
 struct CachedStataFit {
     fit_id: u64,
     horizons: Vec<CachedHorizonState>,
@@ -117,6 +123,12 @@ fn dispatch(args: &[String]) -> Result<(), String> {
         "irm" => handle_irm(args),
         "lpdml" => handle_lpdml(args),
         "staggered_did" => handle_staggered_did(args),
+        "abdml" => handle_abdml(args),
+        "ppml" => handle_ppml(args),
+        "ipcw" => handle_ipcw(args),
+        "conley_vce" => handle_conley_vce(args),
+        "dyadic_vce" => handle_dyadic_vce(args),
+        "policy_tree" => handle_policy_tree(args),
         "sensitivity" => handle_sensitivity(args),
         "sensitivity_contour" => handle_sensitivity_contour(args),
         "diagnostics" => handle_diagnostics(args),
@@ -575,6 +587,276 @@ fn handle_staggered_did(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn handle_abdml(args: &[String]) -> Result<(), String> {
+    let n_x = parse_usize_arg(args, 1, 0);
+    let n_lags = parse_usize_arg(args, 2, 2).max(1);
+    let k_unit_folds = parse_usize_arg(args, 3, 4).max(2);
+    let seed = parse_usize_arg(args, 4, 42) as u64;
+
+    let data = read_stata_panel(n_x)?;
+    let panel = PanelView {
+        y: &data.y,
+        d: &data.d,
+        x: data.x.as_ref(),
+        z: None,
+        unit_id: &data.unit_id,
+        time_id: &data.time_id,
+        fe_groups: vec![],
+        clusters: vec![&data.unit_id],
+    };
+    let ly = make_enet(seed + 11)?;
+    let ld = make_enet(seed + 29)?;
+    let lz = make_enet(seed + 47)?;
+    let cfg = AbDmlConfig {
+        n_lags,
+        k_unit_folds,
+        seed,
+        ..Default::default()
+    };
+    let res = fit_abdml_parallel(&panel, &ly, &ld, &lz, &cfg).map_err(|e| e.to_string())?;
+    save_scalar("paneldml_theta", res.theta);
+    save_scalar("paneldml_se", res.se);
+    save_scalar("paneldml_pvalue", res.p_value);
+    save_scalar("paneldml_f_stat", res.first_stage_f);
+    save_scalar("paneldml_n_obs", res.n_obs as f64);
+    save_mat("paneldml_b", 1, 1, res.theta);
+    save_mat("paneldml_V", 1, 1, res.se * res.se);
+    save_macro("paneldml_est", "ABDML");
+    Ok(())
+}
+
+fn handle_ppml(args: &[String]) -> Result<(), String> {
+    let n_x = parse_usize_arg(args, 1, 0);
+    let k_folds = parse_usize_arg(args, 2, 4).max(2);
+    let seed = parse_usize_arg(args, 3, 42) as u64;
+
+    let data = read_stata_panel(n_x)?;
+    let panel = PanelView {
+        y: &data.y,
+        d: &data.d,
+        x: data.x.as_ref(),
+        z: None,
+        unit_id: &data.unit_id,
+        time_id: &data.time_id,
+        fe_groups: vec![&data.unit_id, &data.time_id],
+        clusters: vec![&data.unit_id, &data.time_id],
+    };
+    let ly = make_enet(seed + 11)?;
+    let ld = make_enet(seed + 29)?;
+    let cfg = PpmlConfig {
+        resampling: ResamplingStrategy::UnitKFold { k_unit: k_folds },
+        seed,
+        ..Default::default()
+    };
+    let res = fit_ppml_parallel(&panel, &ly, &ld, &cfg).map_err(|e| e.to_string())?;
+    save_scalar("paneldml_theta", res.theta);
+    save_scalar("paneldml_se", res.se);
+    save_scalar("paneldml_n_obs", res.n_obs as f64);
+    save_scalar("paneldml_n_zeros", res.n_zeros as f64);
+    save_mat("paneldml_b", 1, 1, res.theta);
+    save_mat("paneldml_V", 1, 1, res.se * res.se);
+    save_macro("paneldml_est", "PPML_DML");
+    Ok(())
+}
+
+fn handle_ipcw(args: &[String]) -> Result<(), String> {
+    let n_x = parse_usize_arg(args, 1, 0);
+    let fe_str = parse_kv_arg(args, 2, "within");
+    let k_folds = parse_usize_arg(args, 3, 4).max(2);
+    let seed = parse_usize_arg(args, 4, 42) as u64;
+
+    // Last column in X block carries binary observed indicator (0/1).
+    let data = read_stata_panel(n_x + 1)?;
+    let n = data.y.len();
+    let mut x_sub = Mat::<f64>::zeros(n, n_x);
+    let mut observed = Vec::with_capacity(n);
+    for r in 0..n {
+        for j in 0..n_x {
+            x_sub[(r, j)] = data.x[(r, j)];
+        }
+        observed.push(u8::from(data.x[(r, n_x)] > 0.5));
+    }
+    let fe_strategy = match fe_str {
+        "none" => FeStrategy::None,
+        "cre" => FeStrategy::Cre { include_time_means: false },
+        "cre_twoway" => FeStrategy::Cre { include_time_means: true },
+        _ => FeStrategy::Within,
+    };
+    let panel = PanelView {
+        y: &data.y,
+        d: &data.d,
+        x: x_sub.as_ref(),
+        z: None,
+        unit_id: &data.unit_id,
+        time_id: &data.time_id,
+        fe_groups: vec![&data.unit_id, &data.time_id],
+        clusters: vec![&data.unit_id, &data.time_id],
+    };
+    let ly = make_enet(seed + 11)?;
+    let ld = make_enet(seed + 29)?;
+    let ls = make_enet(seed + 43)?;
+    let cfg = IpcwConfig {
+        fe_strategy,
+        resampling: ResamplingStrategy::UnitKFold { k_unit: k_folds },
+        seed,
+        ..Default::default()
+    };
+    let res = fit_ipcw_parallel(&panel, &observed, &ly, &ld, &ls, &cfg).map_err(|e| e.to_string())?;
+    save_scalar("paneldml_theta", res.theta);
+    save_scalar("paneldml_se", res.se);
+    save_scalar("paneldml_n_obs", res.n_observed as f64);
+    save_scalar("paneldml_ess", res.effective_sample_size);
+    save_mat("paneldml_b", 1, 1, res.theta);
+    save_mat("paneldml_V", 1, 1, res.se * res.se);
+    save_macro("paneldml_est", "IPCW_Panel");
+    Ok(())
+}
+
+fn cached_scores_and_jacobian(st: &CachedHorizonState) -> Result<(Mat<f64>, Mat<f64>), String> {
+    let n = st.stata_obs.len();
+    if n == 0 {
+        return Err("Cached fit contains zero observations.".into());
+    }
+    let mut s_mat = Mat::<f64>::zeros(n, 1);
+    let mut j_mat = Mat::<f64>::zeros(1, 1);
+    if let Some(po) = &st.pseudo_outcomes {
+        for i in 0..n {
+            s_mat[(i, 0)] = po[i] - st.theta;
+        }
+        j_mat[(0, 0)] = -1.0;
+    } else {
+        let mut d_ss = 0.0_f64;
+        for i in 0..n {
+            let eps = st.y_tilde[i] - st.theta * st.d_tilde[i];
+            s_mat[(i, 0)] = eps * st.d_tilde[i];
+            d_ss += st.d_tilde[i] * st.d_tilde[i];
+        }
+        j_mat[(0, 0)] = -(d_ss / (n as f64)).max(1e-12);
+    }
+    Ok((s_mat, j_mat))
+}
+
+fn handle_conley_vce(args: &[String]) -> Result<(), String> {
+    let lat_var_1based = parse_usize_arg(args, 1, 5) as i32;
+    let lon_var_1based = parse_usize_arg(args, 2, 6) as i32;
+    let cutoff_km = parse_f64_arg(args, 3, 100.0);
+
+    let guard = LAST_FIT.lock().unwrap();
+    let st = guard
+        .as_ref()
+        .and_then(|f| f.horizons.first())
+        .ok_or_else(|| "Run paneldml estimation before conley_vce.".to_string())?;
+    let n = st.stata_obs.len();
+    let mut lat = Vec::with_capacity(n);
+    let mut lon = Vec::with_capacity(n);
+    for &obs in &st.stata_obs {
+        let mut la = 0.0;
+        let mut lo = 0.0;
+        if unsafe { spi_vdata(lat_var_1based, obs, &mut la) } != 0
+            || unsafe { spi_vdata(lon_var_1based, obs, &mut lo) } != 0
+        {
+            return Err("Failed reading spatial coordinates from Stata.".into());
+        }
+        lat.push(la);
+        lon.push(lo);
+    }
+    let (s_mat, j_mat) = cached_scores_and_jacobian(st)?;
+    let cfg = ConleyConfig { cutoff_km, ..Default::default() };
+    let res = compute_conley_vce(
+        s_mat.as_ref(),
+        j_mat.as_ref(),
+        &lat,
+        &lon,
+        Some(&st.time_id),
+        &cfg,
+    )
+    .map_err(|e| e.to_string())?;
+    save_scalar("paneldml_conley_se", res.se[0]);
+    save_scalar("paneldml_conley_pairs", res.active_pairs as f64);
+    Ok(())
+}
+
+fn handle_dyadic_vce(args: &[String]) -> Result<(), String> {
+    let orig_var_1based = parse_usize_arg(args, 1, 5) as i32;
+    let dest_var_1based = parse_usize_arg(args, 2, 6) as i32;
+
+    let guard = LAST_FIT.lock().unwrap();
+    let st = guard
+        .as_ref()
+        .and_then(|f| f.horizons.first())
+        .ok_or_else(|| "Run paneldml estimation before dyadic_vce.".to_string())?;
+    let n = st.stata_obs.len();
+    let mut origin_id = Vec::with_capacity(n);
+    let mut dest_id = Vec::with_capacity(n);
+    for &obs in &st.stata_obs {
+        let mut ov = 0.0;
+        let mut dv = 0.0;
+        if unsafe { spi_vdata(orig_var_1based, obs, &mut ov) } != 0
+            || unsafe { spi_vdata(dest_var_1based, obs, &mut dv) } != 0
+        {
+            return Err("Failed reading dyadic IDs from Stata.".into());
+        }
+        origin_id.push(ov.max(0.0).round() as u32);
+        dest_id.push(dv.max(0.0).round() as u32);
+    }
+    let (s_mat, j_mat) = cached_scores_and_jacobian(st)?;
+    let res = compute_dyadic_vce(s_mat.as_ref(), j_mat.as_ref(), &origin_id, &dest_id, 1, true)
+        .map_err(|e| e.to_string())?;
+    save_scalar("paneldml_dyadic_se", res.se[0]);
+    save_scalar("paneldml_dyadic_pairs", res.active_pairs as f64);
+    Ok(())
+}
+
+fn handle_policy_tree(args: &[String]) -> Result<(), String> {
+    let depth = parse_usize_arg(args, 1, 2).max(1);
+    let unit_cost = parse_f64_arg(args, 2, 0.0);
+    let feat_var_1based = parse_usize_arg(args, 3, 5) as i32;
+    let gen_action_var_1based = parse_usize_arg(args, 4, 0) as i32;
+
+    let guard = LAST_FIT.lock().unwrap();
+    let st = guard
+        .as_ref()
+        .and_then(|f| f.horizons.first())
+        .ok_or_else(|| "Run paneldml estimation before policy_tree.".to_string())?;
+    let n = st.stata_obs.len();
+    let mut mod_mat = Mat::<f64>::zeros(n, 1);
+    for (r, &obs) in st.stata_obs.iter().enumerate() {
+        let mut val = 0.0;
+        if unsafe { spi_vdata(feat_var_1based, obs, &mut val) } != 0 {
+            return Err("Failed reading policy moderator variable from Stata.".into());
+        }
+        mod_mat[(r, 0)] = val;
+    }
+    let gamma: Vec<f64> = if let Some(po) = &st.pseudo_outcomes {
+        po.clone()
+    } else {
+        let mean_d2 = (st.d_tilde.iter().map(|&v| v * v).sum::<f64>() / (n as f64)).max(1e-12);
+        (0..n)
+            .map(|i| st.theta + ((st.y_tilde[i] - st.theta * st.d_tilde[i]) * st.d_tilde[i]) / mean_d2)
+            .collect()
+    };
+    let cl: Vec<&[u32]> = st.clusters.iter().map(|c| c.as_slice()).collect();
+    let names = vec!["z1".to_string()];
+    let cfg = PolicyTreeConfig {
+        depth,
+        unit_cost,
+        min_leaf_share: 0.05,
+        n_thresholds: 10,
+        vce: CgmConfig::default(),
+    };
+    let res = fit_policy_tree(&gamma, mod_mat.as_ref(), &names, &cl, &cfg).map_err(|e| e.to_string())?;
+    save_scalar("paneldml_policy_val", res.policy_value);
+    save_scalar("paneldml_policy_se", res.policy_se);
+    save_scalar("paneldml_policy_gain", res.gain_over_always_treat);
+    save_scalar("paneldml_policy_share", res.treated_share);
+    if gen_action_var_1based > 0 {
+        for (r, &obs) in st.stata_obs.iter().enumerate() {
+            unsafe { spi_vstore(gen_action_var_1based, obs, f64::from(res.actions[r])) };
+        }
+    }
+    Ok(())
+}
+
 fn handle_sensitivity(args: &[String]) -> Result<(), String> {
     let r2_y = parse_f64_arg(args, 1, 0.05);
     let r2_d = parse_f64_arg(args, 2, 0.05);
@@ -762,7 +1044,52 @@ mod tests {
         assert_eq!(run(&["diagnostics"]), 0);
         assert_eq!(run(&["cate_blp", "5"]), 0);
         assert_eq!(run(&["cate_gates", "3", "5", "6"]), 0);
+        assert_eq!(run(&["conley_vce", "5", "6", "100.0"]), 0);
+        assert_eq!(run(&["dyadic_vce", "3", "4"]), 0);
+        assert_eq!(run(&["policy_tree", "2", "0.0", "5", "0"]), 0);
         assert!(unsafe { mock_spi_last_scalar() }.is_finite());
         assert_eq!(run(&["unknown_cmd"]), 198);
+    }
+
+    #[test]
+    fn stata_spi_dispatch_runs_abdml_ppml_and_ipcw() {
+        let n_u = 28usize;
+        let n_t = 8usize;
+        let n = n_u * n_t;
+        unsafe { mock_spi_reset(n as i32) };
+
+        let mut obs = 1i32;
+        for u in 0..n_u {
+            for t in 0..n_t {
+                let x1 = ((u * 7 + t * 13) % 19) as f64 * 0.1 - 0.9;
+                let x2 = ((u * 3 + t * 5) % 11) as f64 * 0.1 - 0.5;
+                let d = 0.4 * x1 + (u as f64) * 0.02 + ((obs % 5) as f64 - 2.0) * 0.25;
+                let y = (0.3 * d + 0.2 * x1 - 0.1 * x2).exp() + ((obs % 3) as f64) * 0.1;
+                let observed_flag = if (obs % 11) == 0 { 0.0 } else { 1.0 };
+                unsafe {
+                    mock_spi_set_cell(1, obs, y);
+                    mock_spi_set_cell(2, obs, d);
+                    mock_spi_set_cell(3, obs, u as f64);
+                    mock_spi_set_cell(4, obs, t as f64);
+                    mock_spi_set_cell(5, obs, x1);
+                    mock_spi_set_cell(6, obs, x2);
+                    mock_spi_set_cell(7, obs, observed_flag);
+                }
+                obs += 1;
+            }
+        }
+
+        let run = |args: &[&str]| -> i32 {
+            let cstrings: Vec<CString> = args.iter().map(|s| CString::new(*s).unwrap()).collect();
+            let mut ptrs: Vec<*mut c_char> = cstrings.iter().map(|c| c.as_ptr() as *mut c_char).collect();
+            stata_call(ptrs.len() as c_int, ptrs.as_mut_ptr())
+        };
+
+        assert_eq!(run(&["abdml", "2", "2", "4", "42"]), 0);
+        assert!(unsafe { mock_spi_last_scalar() }.is_finite());
+        assert_eq!(run(&["ppml", "2", "4", "42"]), 0);
+        assert!(unsafe { mock_spi_last_scalar() }.is_finite());
+        assert_eq!(run(&["ipcw", "2", "within", "4", "42"]), 0);
+        assert!(unsafe { mock_spi_last_scalar() }.is_finite());
     }
 }

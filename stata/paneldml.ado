@@ -9,8 +9,8 @@ program define paneldml, eclass
 
     gettoken subcmd 0 : 0, parse(" ,")
     local subcmd = lower(trim("`subcmd'"))
-    if !inlist("`subcmd'", "plpr", "plpiv", "irm", "lpdml") {
-        di as error "Invalid subcommand '`subcmd''. Must be one of: plpr, plpiv, irm, lpdml."
+    if !inlist("`subcmd'", "plpr", "plpiv", "irm", "lpdml", "abdml", "ppml", "ipcw") {
+        di as error "Invalid subcommand '`subcmd''. Must be one of: plpr, plpiv, irm, lpdml, abdml, ppml, ipcw."
         exit 198
     }
 

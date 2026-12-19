@@ -35,6 +35,9 @@ pub mod prelude {
         estimate_moderator_blp, CateBlpConfig, CateError, CateGatesConfig, CateSignal,
         GatesResult, ModeratorBlpResult,
     };
+    pub use crate::estimators::ipcw::{
+        fit_ipcw_parallel, fit_ipcw_sequential, IpcwConfig, IpcwError, IpcwResult,
+    };
     pub use crate::estimators::irm::{
         fit_irm_parallel, fit_irm_sequential, IrmConfig, IrmEstimand, IrmFeStrategy,
     };
@@ -44,6 +47,13 @@ pub mod prelude {
     pub use crate::estimators::plpiv::{fit_plpiv_parallel, fit_plpiv_sequential, PlpivConfig};
     pub use crate::estimators::plpr::{
         fit_plpr_parallel, fit_plpr_sequential, FeStrategy, PlprConfig,
+    };
+    pub use crate::estimators::policy_tree::{
+        evaluate_policy_value, fit_policy_tree, PolicyError, PolicyTreeConfig, PolicyTreeResult,
+        PolicyValueResult,
+    };
+    pub use crate::estimators::ppml::{
+        fit_ppml_parallel, fit_ppml_sequential, PpmlConfig, PpmlError, PpmlResult,
     };
     pub use crate::estimators::staggered_did::{
         fit_staggered_did_parallel, fit_staggered_did_sequential, ControlGroup,

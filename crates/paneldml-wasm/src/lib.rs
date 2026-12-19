@@ -799,6 +799,165 @@ pub fn compute_conley_vce_json_impl(payload_json: &str) -> Result<String, String
 // wasm-bindgen Public JavaScript Exports
 // ---------------------------------------------------------------------------
 
+#[derive(Deserialize)]
+struct PpmlInput {
+    y: Vec<f64>,
+    d: Vec<f64>,
+    x: Vec<f64>,
+    n_features: usize,
+    unit_id: Vec<u32>,
+    time_id: Vec<u32>,
+    k_unit: Option<usize>,
+    seed: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct PpmlOutput {
+    theta: f64,
+    se: f64,
+    n_obs: usize,
+    n_zeros: usize,
+    converged: bool,
+}
+
+pub fn fit_ppml_json_impl(payload_json: &str) -> Result<String, String> {
+    let inp: PpmlInput = serde_json::from_str(payload_json).map_err(|e| e.to_string())?;
+    let n = inp.y.len();
+    let x_mat = vecs_to_mat(n, inp.n_features, &inp.x)?;
+    let panel = PanelView {
+        y: &inp.y,
+        d: &inp.d,
+        x: x_mat.as_ref(),
+        z: None,
+        unit_id: &inp.unit_id,
+        time_id: &inp.time_id,
+        fe_groups: vec![&inp.unit_id, &inp.time_id],
+        clusters: vec![&inp.unit_id, &inp.time_id],
+    };
+    let seed = inp.seed.unwrap_or(42);
+    let cfg = PpmlConfig {
+        resampling: ResamplingStrategy::UnitKFold { k_unit: inp.k_unit.unwrap_or(5).max(2) },
+        seed,
+        ..Default::default()
+    };
+    let ly = build_learner(Some("rust_lasso"), seed.wrapping_add(11))?;
+    let ld = build_learner(Some("rust_lasso"), seed.wrapping_add(29))?;
+    let res = fit_ppml_sequential(&panel, &ly, &ld, &cfg).map_err(|e| e.to_string())?;
+    serde_json::to_string(&PpmlOutput {
+        theta: res.theta,
+        se: res.se,
+        n_obs: res.n_obs,
+        n_zeros: res.n_zeros,
+        converged: res.converged,
+    })
+    .map_err(|e| e.to_string())
+}
+
+#[derive(Deserialize)]
+struct IpcwInput {
+    y: Vec<f64>,
+    d: Vec<f64>,
+    x: Vec<f64>,
+    n_features: usize,
+    observed: Vec<u8>,
+    unit_id: Vec<u32>,
+    time_id: Vec<u32>,
+    k_unit: Option<usize>,
+    seed: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct IpcwOutput {
+    theta: f64,
+    se: f64,
+    n_total: usize,
+    n_observed: usize,
+    attrition_rate: f64,
+}
+
+pub fn fit_ipcw_json_impl(payload_json: &str) -> Result<String, String> {
+    let inp: IpcwInput = serde_json::from_str(payload_json).map_err(|e| e.to_string())?;
+    let n = inp.y.len();
+    let x_mat = vecs_to_mat(n, inp.n_features, &inp.x)?;
+    let panel = PanelView {
+        y: &inp.y,
+        d: &inp.d,
+        x: x_mat.as_ref(),
+        z: None,
+        unit_id: &inp.unit_id,
+        time_id: &inp.time_id,
+        fe_groups: vec![&inp.unit_id, &inp.time_id],
+        clusters: vec![&inp.unit_id, &inp.time_id],
+    };
+    let seed = inp.seed.unwrap_or(42);
+    let cfg = IpcwConfig {
+        resampling: ResamplingStrategy::UnitKFold { k_unit: inp.k_unit.unwrap_or(5).max(2) },
+        seed,
+        ..Default::default()
+    };
+    let ly = build_learner(Some("rust_lasso"), seed.wrapping_add(11))?;
+    let ld = build_learner(Some("rust_lasso"), seed.wrapping_add(29))?;
+    let ls = build_learner(Some("rust_gbdt"), seed.wrapping_add(43))?;
+    let res = fit_ipcw_sequential(&panel, &inp.observed, &ly, &ld, &ls, &cfg)
+        .map_err(|e| e.to_string())?;
+    serde_json::to_string(&IpcwOutput {
+        theta: res.theta,
+        se: res.se,
+        n_total: res.n_total,
+        n_observed: res.n_observed,
+        attrition_rate: res.attrition_rate,
+    })
+    .map_err(|e| e.to_string())
+}
+
+#[derive(Deserialize)]
+struct PolicyTreeInput {
+    gamma: Vec<f64>,
+    moderators: Vec<f64>,
+    n_moderators: usize,
+    moderator_names: Option<Vec<String>>,
+    cluster_id: Vec<u32>,
+    depth: Option<usize>,
+    unit_cost: Option<f64>,
+    min_leaf_share: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct PolicyTreeOutput {
+    depth: usize,
+    policy_value: f64,
+    policy_se: f64,
+    gain_over_always_treat: f64,
+    treated_share: f64,
+    rules: Vec<String>,
+}
+
+pub fn fit_policy_tree_json_impl(payload_json: &str) -> Result<String, String> {
+    let inp: PolicyTreeInput = serde_json::from_str(payload_json).map_err(|e| e.to_string())?;
+    let n = inp.gamma.len();
+    let mod_mat = vecs_to_mat(n, inp.n_moderators, &inp.moderators)?;
+    let names = inp
+        .moderator_names
+        .unwrap_or_else(|| (0..inp.n_moderators).map(|j| format!("w{j}")).collect());
+    let cfg = PolicyTreeConfig {
+        depth: inp.depth.unwrap_or(2),
+        unit_cost: inp.unit_cost.unwrap_or(0.0),
+        min_leaf_share: inp.min_leaf_share.unwrap_or(0.10),
+        ..Default::default()
+    };
+    let res = fit_policy_tree(&inp.gamma, mod_mat.as_ref(), &names, &[&inp.cluster_id], &cfg)
+        .map_err(|e| e.to_string())?;
+    serde_json::to_string(&PolicyTreeOutput {
+        depth: res.depth,
+        policy_value: res.policy_value,
+        policy_se: res.policy_se,
+        gain_over_always_treat: res.gain_over_always_treat,
+        treated_share: res.treated_share,
+        rules: res.rules,
+    })
+    .map_err(|e| e.to_string())
+}
+
 #[wasm_bindgen]
 pub fn fit_plpr_json(payload_json: &str) -> Result<String, JsValue> {
     fit_plpr_json_impl(payload_json).map_err(|e| JsValue::from_str(&e))
@@ -847,6 +1006,21 @@ pub fn fit_abdml_json(payload_json: &str) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn compute_conley_vce_json(payload_json: &str) -> Result<String, JsValue> {
     compute_conley_vce_json_impl(payload_json).map_err(|e| JsValue::from_str(&e))
+}
+
+#[wasm_bindgen]
+pub fn fit_ppml_json(payload_json: &str) -> Result<String, JsValue> {
+    fit_ppml_json_impl(payload_json).map_err(|e| JsValue::from_str(&e))
+}
+
+#[wasm_bindgen]
+pub fn fit_ipcw_json(payload_json: &str) -> Result<String, JsValue> {
+    fit_ipcw_json_impl(payload_json).map_err(|e| JsValue::from_str(&e))
+}
+
+#[wasm_bindgen]
+pub fn fit_policy_tree_json(payload_json: &str) -> Result<String, JsValue> {
+    fit_policy_tree_json_impl(payload_json).map_err(|e| JsValue::from_str(&e))
 }
 
 // ---------------------------------------------------------------------------
@@ -1022,5 +1196,37 @@ mod tests {
         let conley_out: serde_json::Value =
             serde_json::from_str(&compute_conley_vce_json_impl(&conley_in).unwrap()).unwrap();
         assert!(conley_out["se"].as_f64().unwrap() > 0.0);
+
+        // 11. PPML_DML
+        let y_pos: Vec<f64> = y.iter().enumerate().map(|(i, &v)| if i % 4 == 0 { 0.0 } else { (v.abs() + 1.0).round() }).collect();
+        let ppml_in = serde_json::json!({
+            "y": y_pos, "d": d, "x": x, "n_features": p,
+            "unit_id": unit_id, "time_id": time_id, "k_unit": 4
+        })
+        .to_string();
+        let ppml_out: serde_json::Value =
+            serde_json::from_str(&fit_ppml_json_impl(&ppml_in).unwrap()).unwrap();
+        assert!(ppml_out["se"].as_f64().unwrap() > 0.0 && ppml_out["n_zeros"].as_u64().unwrap() > 0);
+
+        // 12. IPCW_Panel
+        let obs_u8: Vec<u8> = (0..n).map(|i| u8::from(i % 5 != 0)).collect();
+        let ipcw_in = serde_json::json!({
+            "y": y, "d": d, "x": x, "n_features": p, "observed": obs_u8,
+            "unit_id": unit_id, "time_id": time_id, "k_unit": 4
+        })
+        .to_string();
+        let ipcw_out: serde_json::Value =
+            serde_json::from_str(&fit_ipcw_json_impl(&ipcw_in).unwrap()).unwrap();
+        assert!(ipcw_out["se"].as_f64().unwrap() > 0.0 && ipcw_out["attrition_rate"].as_f64().unwrap() > 0.1);
+
+        // 13. PolicyTree
+        let pt_in = serde_json::json!({
+            "gamma": y_did, "moderators": x, "n_moderators": p,
+            "cluster_id": unit_id, "depth": 2, "unit_cost": 0.2
+        })
+        .to_string();
+        let pt_out: serde_json::Value =
+            serde_json::from_str(&fit_policy_tree_json_impl(&pt_in).unwrap()).unwrap();
+        assert!(pt_out["policy_se"].as_f64().unwrap() > 0.0 && !pt_out["rules"].as_array().unwrap().is_empty());
     }
 }

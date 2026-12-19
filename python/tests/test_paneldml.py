@@ -816,4 +816,50 @@ def test_lpdml_ife_removes_interactive_factor_bias():
     assert abs(ife_h0 - true_irf[0]) < 0.35 * abs(twfe_h0 - true_irf[0])
 
 
+def test_ppml_ipcw_and_policy_tree():
+    from paneldml import IPCW_Panel, PPML_DML
+    from paneldml.cate import CATEPanel
+
+    rng = np.random.default_rng(202617)
+    n_u, n_t = 90, 10
+    u = np.repeat(np.arange(n_u, dtype=np.int32), n_t)
+    t = np.tile(np.arange(n_t, dtype=np.int32), n_u)
+    alpha = rng.normal(0.0, 0.5, n_u)
+    gamma = rng.normal(0.0, 0.3, n_t)
+    x0 = rng.uniform(-1.0, 1.0, n_u * n_t)
+    x1 = rng.uniform(-1.0, 1.0, n_u * n_t)
+    d = 0.5 * x0 - 0.3 * x1 + 0.5 * alpha[u] + 0.3 * gamma[t] + rng.normal(0.0, 0.5, n_u * n_t)
+    eta = 0.70 * d + 0.4 * x0 - 0.2 * x1 + alpha[u] + gamma[t]
+    y_cnt = rng.poisson(np.exp(np.clip(eta, -5.0, 4.0))).astype(np.float64)
+
+    df_p = pd.DataFrame({"unit_id": u, "time_id": t, "y": y_cnt, "d": d, "x0": x0, "x1": x1})
+    pp = PPML_DML(df_p, y="y", d="d", x=["x0", "x1"], fe=["unit_id", "time_id"], seed=42).fit()
+    assert abs(pp.theta - 0.70) < 0.15
+    assert pp.n_zeros > 50 and pp.se > 0.0
+
+    # IPCW & PolicyTree
+    n_u2, n_t2 = 160, 8
+    u2 = np.repeat(np.arange(n_u2, dtype=np.int32), n_t2)
+    t2 = np.tile(np.arange(n_t2, dtype=np.int32), n_u2)
+    a2 = rng.normal(0.0, 0.5, n_u2)
+    w0 = rng.uniform(-1.4, 1.4, n_u2 * n_t2)
+    w1 = rng.uniform(-1.4, 1.4, n_u2 * n_t2)
+    d2 = 0.4 * w0 + 0.35 * a2[u2] + rng.normal(0.0, 0.8, n_u2 * n_t2)
+    tau2 = 1.0 + 0.8 * w0
+    y2 = tau2 * d2 + 0.5 * w0 - 0.3 * w1 + 0.6 * a2[u2] + rng.normal(0.0, 0.4, n_u2 * n_t2)
+    p_obs = 1.0 / (1.0 + np.exp(-1.2 * w0))
+    obs = (rng.uniform(0.0, 1.0, n_u2 * n_t2) < p_obs).astype(np.uint8)
+    df_i = pd.DataFrame({"unit_id": u2, "time_id": t2, "y": y2, "d": d2, "w0": w0, "w1": w1, "obs": obs})
+    ip = IPCW_Panel(df_i, y="y", d="d", x=["w0", "w1"], observed="obs", unit_id="unit_id", time_id="time_id", seed=42).fit()
+    assert abs(ip.theta - 1.0) < 0.25 and ip.se > 0.0
+
+    fit_irm_src = PLPR(df_p, y="y", d="d", x=["x0", "x1"], fe=["unit_id", "time_id"], seed=42).fit()
+    cate = CATEPanel(fit_irm_src)
+    tree = cate.fit_policy_tree(moderators=["x0", "x1"], depth=2, unit_cost=0.1)
+    assert tree.policy_se > 0.0 and len(tree.rules) >= 2
+    pv = cate.policy_value(actions=tree.actions, unit_cost=0.1)
+    assert abs(pv.value - tree.policy_value) < 1e-12
+
+
+
 

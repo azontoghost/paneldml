@@ -20,6 +20,8 @@ __all__ = [
     "IRM",
     "StaggeredDiD",
     "ABDML",
+    "PPML_DML",
+    "IPCW_Panel",
 ]
 
 FeStrategyType = Literal["within", "cre", "cre_twoway", "ife", "none"]
@@ -1052,4 +1054,211 @@ class ABDML:
             f"PanelDML: ABDML (Helmert FOD) Summary\n"
             f"  theta = {self.theta:.6f}  (SE = {self.se:.6f}, First-Stage F = {self.first_stage_f:.2f}, AR p = {self.ar_p_value:.4g})\n"
             f"  n_obs (post-FOD) = {self.n_obs}"
+        )
+
+
+class PPML_DML:
+    """Zero-preserving High-Dimensional Fixed Effects Poisson Pseudo-Maximum Likelihood DML."""
+
+    def __init__(
+        self,
+        data: Any,
+        y: str,
+        d: str,
+        x: Sequence[str],
+        fe: Sequence[str] | None = None,
+        unit_id: str | None = None,
+        time_id: str | None = None,
+        ml_y: Any = "rust_lasso",
+        ml_d: Any = "rust_lasso",
+        resampling: ResamplingType = "unit_kfold",
+        n_folds: int | tuple[int, int] = 5,
+        embargo: int = 0,
+        cluster: Sequence[str] | None = None,
+        n_reps: int = 1,
+        seed: int = 42,
+    ) -> None:
+        self.data = data
+        self.y_col, self.d_col, self.x_cols = y, d, list(x)
+        self.fe_specs = list(fe) if fe is not None else [unit_id or "unit_id", time_id or "time_id"]
+        self.unit_col = unit_id or self.fe_specs[0]
+        self.time_col = time_id or self.fe_specs[-1]
+        self.ml_y, self.ml_d = ml_y, ml_d
+        self.resampling = resampling
+        self.n_folds, self.embargo = n_folds, int(embargo)
+        self.cluster_cols = list(cluster) if cluster is not None else [self.unit_col, self.time_col]
+        self.n_reps, self.seed = int(n_reps), int(seed)
+        self._raw_res: Any = None
+        self._fitted = False
+
+    def fit(self) -> "PPML_DML":
+        y_raw = np.asarray(_extract_column(self.data, self.y_col), dtype=np.float64)
+        d_raw = np.asarray(_extract_column(self.data, self.d_col), dtype=np.float64)
+        x_raw = (
+            np.column_stack([np.asarray(_extract_column(self.data, c), dtype=np.float64) for c in self.x_cols])
+            if self.x_cols
+            else np.empty((len(y_raw), 0), dtype=np.float64)
+        )
+        valid = np.isfinite(y_raw) & np.isfinite(d_raw) & (np.all(np.isfinite(x_raw), axis=1) if x_raw.shape[1] else True)
+        unit_codes = _encode_factor_spec(self.data, self.unit_col, valid)
+        time_codes = _encode_factor_spec(self.data, self.time_col, valid)
+        fe_groups = [_encode_factor_spec(self.data, spec, valid) for spec in self.fe_specs]
+        clusters = [_encode_factor_spec(self.data, spec, valid) for spec in self.cluster_cols]
+        k_u, k_t = (self.n_folds, self.n_folds) if isinstance(self.n_folds, int) else tuple(self.n_folds)
+
+        ky, oy = _resolve_learner_spec(self.ml_y, 11, self.seed)
+        kd, od = _resolve_learner_spec(self.ml_d, 29, self.seed)
+        config = {
+            "resampling": self.resampling,
+            "k_unit": int(k_u),
+            "k_time": int(k_t),
+            "embargo": self.embargo,
+            "n_reps": self.n_reps,
+            "seed": self.seed,
+            "learner_y_kind": ky,
+            "learner_d_kind": kd,
+            "enet_y": oy if isinstance(oy, dict) else None,
+            "enet_d": od if isinstance(od, dict) else None,
+        }
+        self._raw_res = _rs.fit_ppml_py(
+            y=np.ascontiguousarray(y_raw[valid], dtype=np.float64),
+            d=np.ascontiguousarray(d_raw[valid], dtype=np.float64),
+            x=np.ascontiguousarray(x_raw[valid], dtype=np.float64),
+            unit_id=unit_codes,
+            time_id=time_codes,
+            fe_groups=fe_groups,
+            clusters=clusters,
+            ml_y=None if ky != "host" else oy,
+            ml_d=None if kd != "host" else od,
+            config=config,
+        )
+        self._fitted = True
+        return self
+
+    @property
+    def theta(self) -> float:
+        return float(self._raw_res.theta)
+
+    @property
+    def se(self) -> float:
+        return float(self._raw_res.se)
+
+    @property
+    def n_zeros(self) -> int:
+        return int(self._raw_res.n_zeros)
+
+    def summary(self) -> str:
+        return (
+            f"PanelDML: PPML_DML Summary\n"
+            f"  theta = {self.theta:.6f}  (SE = {self.se:.6f}, n_obs = {self._raw_res.n_obs}, zeros = {self.n_zeros})"
+        )
+
+
+class IPCW_Panel:
+    """Attrition-Robust Inverse Probability of Censoring Weighting Panel DML."""
+
+    def __init__(
+        self,
+        data: Any,
+        y: str,
+        d: str,
+        x: Sequence[str],
+        observed: str,
+        unit_id: str,
+        time_id: str,
+        fe: Sequence[str] | None = None,
+        fe_strategy: Literal["within", "cre", "cre_twoway", "none"] = "cre",
+        ml_y: Any = "rust_lasso",
+        ml_d: Any = "rust_lasso",
+        ml_s: Any = "rust_gbdt",
+        resampling: ResamplingType = "unit_kfold",
+        n_folds: int | tuple[int, int] = 5,
+        embargo: int = 0,
+        trimming: float = 0.05,
+        cluster: Sequence[str] | None = None,
+        n_reps: int = 1,
+        seed: int = 42,
+    ) -> None:
+        self.data = data
+        self.y_col, self.d_col, self.x_cols, self.obs_col = y, d, list(x), observed
+        self.unit_col, self.time_col = unit_id, time_id
+        self.fe_specs = list(fe) if fe is not None else [unit_id, time_id]
+        self.fe_strategy = fe_strategy
+        self.ml_y, self.ml_d, self.ml_s = ml_y, ml_d, ml_s
+        self.resampling = resampling
+        self.n_folds, self.embargo = n_folds, int(embargo)
+        self.trimming = float(trimming)
+        self.cluster_cols = list(cluster) if cluster is not None else [unit_id, time_id]
+        self.n_reps, self.seed = int(n_reps), int(seed)
+        self._raw_res: Any = None
+        self._fitted = False
+
+    def fit(self) -> "IPCW_Panel":
+        y_raw = np.asarray(_extract_column(self.data, self.y_col), dtype=np.float64)
+        d_raw = np.asarray(_extract_column(self.data, self.d_col), dtype=np.float64)
+        obs_raw = np.asarray(_extract_column(self.data, self.obs_col), dtype=np.float64)
+        x_raw = (
+            np.column_stack([np.asarray(_extract_column(self.data, c), dtype=np.float64) for c in self.x_cols])
+            if self.x_cols
+            else np.empty((len(y_raw), 0), dtype=np.float64)
+        )
+        valid = np.isfinite(y_raw) & np.isfinite(d_raw) & np.isfinite(obs_raw) & (np.all(np.isfinite(x_raw), axis=1) if x_raw.shape[1] else True)
+        unit_codes = _encode_factor_spec(self.data, self.unit_col, valid)
+        time_codes = _encode_factor_spec(self.data, self.time_col, valid)
+        fe_groups = [_encode_factor_spec(self.data, spec, valid) for spec in self.fe_specs]
+        clusters = [_encode_factor_spec(self.data, spec, valid) for spec in self.cluster_cols]
+        k_u, k_t = (self.n_folds, self.n_folds) if isinstance(self.n_folds, int) else tuple(self.n_folds)
+
+        ky, oy = _resolve_learner_spec(self.ml_y, 11, self.seed)
+        kd, od = _resolve_learner_spec(self.ml_d, 29, self.seed)
+        ks, os_ = _resolve_learner_spec(self.ml_s, 43, self.seed)
+        config = {
+            "fe_strategy": self.fe_strategy,
+            "resampling": self.resampling,
+            "k_unit": int(k_u),
+            "k_time": int(k_t),
+            "embargo": self.embargo,
+            "trimming_threshold": self.trimming,
+            "n_reps": self.n_reps,
+            "seed": self.seed,
+            "learner_y_kind": ky,
+            "learner_d_kind": kd,
+            "learner_s_kind": ks,
+            "enet_y": oy if isinstance(oy, dict) else None,
+            "enet_d": od if isinstance(od, dict) else None,
+            "enet_s": os_ if isinstance(os_, dict) else None,
+        }
+        self._raw_res = _rs.fit_ipcw_py(
+            y=np.ascontiguousarray(y_raw[valid], dtype=np.float64),
+            d=np.ascontiguousarray(d_raw[valid], dtype=np.float64),
+            x=np.ascontiguousarray(x_raw[valid], dtype=np.float64),
+            observed=np.ascontiguousarray(obs_raw[valid].astype(np.uint8)),
+            unit_id=unit_codes,
+            time_id=time_codes,
+            fe_groups=fe_groups,
+            clusters=clusters,
+            ml_y=None if ky != "host" else oy,
+            ml_d=None if kd != "host" else od,
+            ml_s=None if ks != "host" else os_,
+            config=config,
+        )
+        self._fitted = True
+        return self
+
+    @property
+    def theta(self) -> float:
+        return float(self._raw_res.theta)
+
+    @property
+    def se(self) -> float:
+        return float(self._raw_res.se)
+
+    @property
+    def attrition_rate(self) -> float:
+        return float(self._raw_res.attrition_rate)
+
+    def summary(self) -> str:
+        return (
+            f"PanelDML: IPCW_Panel Summary\n"
+            f"  theta = {self.theta:.6f}  (SE = {self.se:.6f}, attrition = {100.0 * self.attrition_rate:.1f}%)"
         )

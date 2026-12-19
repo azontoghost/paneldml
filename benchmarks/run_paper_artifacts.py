@@ -715,6 +715,7 @@ def write_latex_tables(data: dict[str, Any]) -> None:
         r"\centering",
         r"\footnotesize",
         r"\renewcommand{\arraystretch}{1.15}",
+        r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lrrrrrr}",
         r"\toprule",
         r"\textbf{Panel Shape} & \textbf{Rust Lasso} & \textbf{sklearn LassoCV} & \textbf{Speedup} & \textbf{Rust GBDT} & \textbf{sklearn HGB} & \textbf{Speedup} \\",
@@ -726,7 +727,8 @@ def write_latex_tables(data: dict[str, Any]) -> None:
         )
     tab_rt.extend([
         r"\bottomrule",
-        r"\end{tabular}",
+        r"\end{tabular}%",
+        r"}",
         r"\caption{\label{tab:runtime} End-to-end 5-fold cross-fitted \texttt{PLPR} wall-clock runtime comparing pure-Rust Rayon learners (\texttt{ElasticNetLearner}, \texttt{GbdtLearner}) against scikit-learn callbacks over identical panel realizations.}",
         r"\end{table}",
     ])
@@ -766,6 +768,7 @@ def write_latex_tables(data: dict[str, Any]) -> None:
         r"\centering",
         r"\footnotesize",
         r"\renewcommand{\arraystretch}{1.15}",
+        r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lrrrrrr}",
         r"\toprule",
         r"\textbf{Horizon} & \textbf{TWFE $\hat{\theta}_h$} & \textbf{SE} & \textbf{Simultaneous 95\% Band} & \textbf{Bai IFE $\hat{\theta}_h$} & \textbf{SE} & \textbf{Simultaneous 95\% Band} \\",
@@ -777,7 +780,8 @@ def write_latex_tables(data: dict[str, Any]) -> None:
         )
     tab_ma.extend([
         r"\bottomrule",
-        r"\end{tabular}",
+        r"\end{tabular}%",
+        r"}",
         rf"\caption{{\label{{tab:emp-macro}} Dynamic cumulative GDP-growth impulse responses ($N = {mac['n_countries']}$ countries, $n = {mac['n_obs']}$) contrasting additive TWFE \texttt{{LPDML}} against rank-selected Bai (2009) Interactive Fixed Effects (\texttt{{fe\_strategy=\textquotedbl ife\textquotedbl}}) with horizon-expanded embargoes and simultaneous Mammen sup-$t$ bands.}}",
         r"\end{table}",
     ])

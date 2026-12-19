@@ -1,7 +1,7 @@
 {smcl}
 {* *! version 0.1.0  09dec2026 — SMCL Help Manifest (4 help files)}
 {p2colset 1 18 20 2}
-{p2col:{bf:paneldml.sthlp}}Main estimation: plpr, plpiv, irm, lpdml (eclass){p_end}
+{p2col:{bf:paneldml.sthlp}}Main estimation: plpr, plpiv, irm, lpdml, abdml, ppml, ipcw (eclass){p_end}
 {p2col:{bf:paneldml_sens.sthlp}}Panel OVB sensitivity, RV/RV_alpha, benchmark(), contour (rclass){p_end}
 {p2col:{bf:paneldml_diag.sthlp}}Orthogonality, leverage, AR(1), and Pesaran CD diagnostics (rclass){p_end}
 {p2col:{bf:paneldml_cate.sthlp}}Moderator BLP, GATES calibration, simultaneous bands, and CLAN (rclass){p_end}

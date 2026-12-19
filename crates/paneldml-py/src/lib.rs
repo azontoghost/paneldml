@@ -9,6 +9,7 @@ use numpy::{
 use paneldml_core::data::PanelView;
 use paneldml_core::diagnostics::{run_panel_diagnostics, DiagnosticsConfig};
 use paneldml_core::estimators::ab_dml::{fit_abdml_parallel, fit_abdml_sequential, AbDmlConfig};
+use paneldml_core::estimators::ipcw::{fit_ipcw_parallel, fit_ipcw_sequential, IpcwConfig};
 use paneldml_core::estimators::irm::{
     fit_irm_parallel, fit_irm_sequential, IrmConfig, IrmEstimand, IrmFeStrategy,
 };
@@ -19,6 +20,10 @@ use paneldml_core::estimators::plpiv::{fit_plpiv_parallel, fit_plpiv_sequential,
 use paneldml_core::estimators::plpr::{
     fit_plpr_parallel, fit_plpr_sequential, FeStrategy, PlprConfig,
 };
+use paneldml_core::estimators::policy_tree::{
+    evaluate_policy_value, fit_policy_tree, PolicyTreeConfig,
+};
+use paneldml_core::estimators::ppml::{fit_ppml_parallel, fit_ppml_sequential, PpmlConfig};
 use paneldml_core::estimators::staggered_did::{
     fit_staggered_did_parallel, fit_staggered_did_sequential, ControlGroup, StaggeredDidConfig,
 };
@@ -315,6 +320,74 @@ pub struct PyAbDmlResult {
     #[pyo3(get)] pub d_fod_tilde: Py<PyArray1<f64>>,
     #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
     #[pyo3(get)] pub jacobian: f64,
+}
+
+#[pyclass]
+pub struct PyPpmlResult {
+    #[pyo3(get)] pub theta: f64,
+    #[pyo3(get)] pub se: f64,
+    #[pyo3(get)] pub n_obs: usize,
+    #[pyo3(get)] pub n_zeros: usize,
+    #[pyo3(get)] pub iterations: usize,
+    #[pyo3(get)] pub converged: bool,
+    #[pyo3(get)] pub min_clusters: usize,
+    #[pyo3(get)] pub jacobian: f64,
+    #[pyo3(get)] pub mu_hat: Py<PyArray1<f64>>,
+    #[pyo3(get)] pub d_tilde: Py<PyArray1<f64>>,
+    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
+}
+
+#[pyclass]
+pub struct PyIpcwResult {
+    #[pyo3(get)] pub theta: f64,
+    #[pyo3(get)] pub se: f64,
+    #[pyo3(get)] pub n_total: usize,
+    #[pyo3(get)] pub n_observed: usize,
+    #[pyo3(get)] pub attrition_rate: f64,
+    #[pyo3(get)] pub effective_sample_size: f64,
+    #[pyo3(get)] pub min_propensity: f64,
+    #[pyo3(get)] pub min_clusters: usize,
+    #[pyo3(get)] pub jacobian: f64,
+    #[pyo3(get)] pub weights: Py<PyArray1<f64>>,
+    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
+}
+
+#[pyclass]
+pub struct PyPolicyValueResult {
+    #[pyo3(get)] pub value: f64,
+    #[pyo3(get)] pub se: f64,
+    #[pyo3(get)] pub ci_lower: f64,
+    #[pyo3(get)] pub ci_upper: f64,
+    #[pyo3(get)] pub treated_share: f64,
+    #[pyo3(get)] pub always_treat_value: f64,
+    #[pyo3(get)] pub gain_over_always_treat: f64,
+    #[pyo3(get)] pub n_obs: usize,
+    #[pyo3(get)] pub min_clusters: usize,
+    #[pyo3(get)] pub qini_shares: Vec<f64>,
+    #[pyo3(get)] pub qini_gains: Vec<f64>,
+}
+
+#[pyclass]
+pub struct PyPolicyTreeResult {
+    #[pyo3(get)] pub depth: usize,
+    #[pyo3(get)] pub policy_value: f64,
+    #[pyo3(get)] pub policy_se: f64,
+    #[pyo3(get)] pub always_treat_value: f64,
+    #[pyo3(get)] pub gain_over_always_treat: f64,
+    #[pyo3(get)] pub treated_share: f64,
+    #[pyo3(get)] pub root_feature: String,
+    #[pyo3(get)] pub root_threshold: f64,
+    #[pyo3(get)] pub left_feature: Option<String>,
+    #[pyo3(get)] pub left_threshold: Option<f64>,
+    #[pyo3(get)] pub right_feature: Option<String>,
+    #[pyo3(get)] pub right_threshold: Option<f64>,
+    #[pyo3(get)] pub leaf_actions: Vec<u8>,
+    #[pyo3(get)] pub leaf_counts: Vec<usize>,
+    #[pyo3(get)] pub leaf_means: Vec<f64>,
+    #[pyo3(get)] pub actions: Vec<u8>,
+    #[pyo3(get)] pub rules: Vec<String>,
+    #[pyo3(get)] pub n_obs: usize,
+    #[pyo3(get)] pub min_clusters: usize,
 }
 
 #[pyclass]
@@ -1452,6 +1525,250 @@ pub fn fit_abdml_py<'py>(
 }
 
 #[pyfunction]
+#[pyo3(signature = (y, d, x, unit_id, time_id, fe_groups, clusters, ml_y, ml_d, config))]
+#[allow(clippy::too_many_arguments)]
+pub fn fit_ppml_py<'py>(
+    py: Python<'py>,
+    y: PyReadonlyArray1<'py, f64>,
+    d: PyReadonlyArray1<'py, f64>,
+    x: PyReadonlyArray2<'py, f64>,
+    unit_id: PyReadonlyArray1<'py, u32>,
+    time_id: PyReadonlyArray1<'py, u32>,
+    fe_groups: Vec<PyReadonlyArray1<'py, u32>>,
+    clusters: Vec<PyReadonlyArray1<'py, u32>>,
+    ml_y: Option<Py<PyAny>>,
+    ml_d: Option<Py<PyAny>>,
+    config: &Bound<'py, PyDict>,
+) -> PyResult<PyPpmlResult> {
+    let y_sl = contiguous_f64(&y, "y")?;
+    let d_sl = contiguous_f64(&d, "d")?;
+    let x_view = pyarray2_as_matref(&x)?;
+    let u_sl = contiguous_u32(&unit_id, "unit_id")?;
+    let t_sl = contiguous_u32(&time_id, "time_id")?;
+    let fe_sl = collect_u32_slices(&fe_groups, "fe_groups")?;
+    let cl_sl = collect_u32_slices(&clusters, "clusters")?;
+
+    let panel = PanelView {
+        y: y_sl,
+        d: d_sl,
+        x: x_view,
+        z: None,
+        unit_id: u_sl,
+        time_id: t_sl,
+        fe_groups: fe_sl,
+        clusters: cl_sl,
+    };
+
+    let resamp_raw: String = get_opt(config, "resampling", "unit_kfold".to_string())?;
+    let k_unit: usize = get_opt(config, "k_unit", 5usize)?;
+    let k_time: usize = get_opt(config, "k_time", 5usize)?;
+    let embargo: usize = get_opt(config, "embargo", 0usize)?;
+    let n_reps: usize = get_opt(config, "n_reps", 1usize)?.max(1);
+    let seed: u64 = get_opt(config, "seed", 42u64)?;
+    let ly_kind: String = get_opt(config, "learner_y_kind", "rust_elasticnet".to_string())?;
+    let ld_kind: String = get_opt(config, "learner_d_kind", "rust_elasticnet".to_string())?;
+    let enet_y = get_opt_dict(config, "enet_y")?;
+    let enet_d = get_opt_dict(config, "enet_d")?;
+    let l_y = resolve_hybrid_py_learner(&ly_kind, enet_y.as_ref(), ml_y, seed.wrapping_add(11), "ml_y")?;
+    let l_d = resolve_hybrid_py_learner(&ld_kind, enet_d.as_ref(), ml_d, seed.wrapping_add(29), "ml_d")?;
+
+    let cfg = PpmlConfig {
+        resampling: parse_resampling_py(&resamp_raw, k_unit, k_time, embargo)?,
+        n_reps,
+        seed,
+        ..Default::default()
+    };
+
+    let res = if l_y.is_thread_safe() && l_d.is_thread_safe() {
+        py.allow_threads(|| fit_ppml_parallel(&panel, &l_y, &l_d, &cfg))
+    } else {
+        fit_ppml_sequential(&panel, &l_y, &l_d, &cfg)
+    }
+    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+
+    Ok(PyPpmlResult {
+        theta: res.theta,
+        se: res.se,
+        n_obs: res.n_obs,
+        n_zeros: res.n_zeros,
+        iterations: res.iterations,
+        converged: res.converged,
+        min_clusters: res.min_clusters,
+        jacobian: res.jacobian,
+        mu_hat: PyArray1::from_vec(py, res.mu_hat).unbind(),
+        d_tilde: PyArray1::from_vec(py, res.d_tilde).unbind(),
+        scores: PyArray1::from_vec(py, res.scores).unbind(),
+    })
+}
+
+#[pyfunction]
+#[pyo3(signature = (y, d, x, observed, unit_id, time_id, fe_groups, clusters, ml_y, ml_d, ml_s, config))]
+#[allow(clippy::too_many_arguments)]
+pub fn fit_ipcw_py<'py>(
+    py: Python<'py>,
+    y: PyReadonlyArray1<'py, f64>,
+    d: PyReadonlyArray1<'py, f64>,
+    x: PyReadonlyArray2<'py, f64>,
+    observed: PyReadonlyArray1<'py, u8>,
+    unit_id: PyReadonlyArray1<'py, u32>,
+    time_id: PyReadonlyArray1<'py, u32>,
+    fe_groups: Vec<PyReadonlyArray1<'py, u32>>,
+    clusters: Vec<PyReadonlyArray1<'py, u32>>,
+    ml_y: Option<Py<PyAny>>,
+    ml_d: Option<Py<PyAny>>,
+    ml_s: Option<Py<PyAny>>,
+    config: &Bound<'py, PyDict>,
+) -> PyResult<PyIpcwResult> {
+    let y_sl = contiguous_f64(&y, "y")?;
+    let d_sl = contiguous_f64(&d, "d")?;
+    let x_view = pyarray2_as_matref(&x)?;
+    let obs_sl = observed.as_slice().map_err(|_| PyValueError::new_err("'observed' must be contiguous u8."))?;
+    let u_sl = contiguous_u32(&unit_id, "unit_id")?;
+    let t_sl = contiguous_u32(&time_id, "time_id")?;
+    let fe_sl = collect_u32_slices(&fe_groups, "fe_groups")?;
+    let cl_sl = collect_u32_slices(&clusters, "clusters")?;
+
+    let panel = PanelView {
+        y: y_sl,
+        d: d_sl,
+        x: x_view,
+        z: None,
+        unit_id: u_sl,
+        time_id: t_sl,
+        fe_groups: fe_sl,
+        clusters: cl_sl,
+    };
+
+    let fe_raw: String = get_opt(config, "fe_strategy", "cre".to_string())?;
+    let resamp_raw: String = get_opt(config, "resampling", "unit_kfold".to_string())?;
+    let k_unit: usize = get_opt(config, "k_unit", 5usize)?;
+    let k_time: usize = get_opt(config, "k_time", 5usize)?;
+    let embargo: usize = get_opt(config, "embargo", 0usize)?;
+    let trimming: f64 = get_opt(config, "trimming_threshold", 0.05f64)?;
+    let n_reps: usize = get_opt(config, "n_reps", 1usize)?.max(1);
+    let seed: u64 = get_opt(config, "seed", 42u64)?;
+    let ly_kind: String = get_opt(config, "learner_y_kind", "rust_elasticnet".to_string())?;
+    let ld_kind: String = get_opt(config, "learner_d_kind", "rust_elasticnet".to_string())?;
+    let ls_kind: String = get_opt(config, "learner_s_kind", "rust_gbdt".to_string())?;
+    let enet_y = get_opt_dict(config, "enet_y")?;
+    let enet_d = get_opt_dict(config, "enet_d")?;
+    let enet_s = get_opt_dict(config, "enet_s")?;
+    let l_y = resolve_hybrid_py_learner(&ly_kind, enet_y.as_ref(), ml_y, seed.wrapping_add(11), "ml_y")?;
+    let l_d = resolve_hybrid_py_learner(&ld_kind, enet_d.as_ref(), ml_d, seed.wrapping_add(29), "ml_d")?;
+    let l_s = resolve_hybrid_py_learner(&ls_kind, enet_s.as_ref(), ml_s, seed.wrapping_add(43), "ml_s")?;
+
+    let cfg = IpcwConfig {
+        fe_strategy: parse_fe_strategy_py(&fe_raw)?,
+        resampling: parse_resampling_py(&resamp_raw, k_unit, k_time, embargo)?,
+        trimming_threshold: trimming,
+        n_reps,
+        seed,
+        ..Default::default()
+    };
+
+    let res = if l_y.is_thread_safe() && l_d.is_thread_safe() && l_s.is_thread_safe() {
+        py.allow_threads(|| fit_ipcw_parallel(&panel, obs_sl, &l_y, &l_d, &l_s, &cfg))
+    } else {
+        fit_ipcw_sequential(&panel, obs_sl, &l_y, &l_d, &l_s, &cfg)
+    }
+    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+
+    Ok(PyIpcwResult {
+        theta: res.theta,
+        se: res.se,
+        n_total: res.n_total,
+        n_observed: res.n_observed,
+        attrition_rate: res.attrition_rate,
+        effective_sample_size: res.effective_sample_size,
+        min_propensity: res.min_propensity,
+        min_clusters: res.min_clusters,
+        jacobian: res.jacobian,
+        weights: PyArray1::from_vec(py, res.weights).unbind(),
+        scores: PyArray1::from_vec(py, res.scores).unbind(),
+    })
+}
+
+#[pyfunction]
+#[pyo3(signature = (gamma, actions, unit_cost, clusters))]
+pub fn evaluate_policy_value_py<'py>(
+    py: Python<'py>,
+    gamma: PyReadonlyArray1<'py, f64>,
+    actions: PyReadonlyArray1<'py, u8>,
+    unit_cost: f64,
+    clusters: Vec<PyReadonlyArray1<'py, u32>>,
+) -> PyResult<PyPolicyValueResult> {
+    let g_sl = contiguous_f64(&gamma, "gamma")?;
+    let a_sl = actions.as_slice().map_err(|_| PyValueError::new_err("'actions' must be contiguous u8."))?;
+    let cl_sl = collect_u32_slices(&clusters, "clusters")?;
+    let res = py
+        .allow_threads(|| evaluate_policy_value(g_sl, a_sl, unit_cost, &cl_sl, &CgmConfig::default()))
+        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+    Ok(PyPolicyValueResult {
+        value: res.value,
+        se: res.se,
+        ci_lower: res.ci_lower,
+        ci_upper: res.ci_upper,
+        treated_share: res.treated_share,
+        always_treat_value: res.always_treat_value,
+        gain_over_always_treat: res.gain_over_always_treat,
+        n_obs: res.n_obs,
+        min_clusters: res.min_clusters,
+        qini_shares: res.qini_shares,
+        qini_gains: res.qini_gains,
+    })
+}
+
+#[pyfunction]
+#[pyo3(signature = (gamma, moderators, moderator_names, clusters, depth = 2, unit_cost = 0.0, min_leaf_share = 0.10, n_thresholds = 12))]
+#[allow(clippy::too_many_arguments)]
+pub fn fit_policy_tree_py<'py>(
+    py: Python<'py>,
+    gamma: PyReadonlyArray1<'py, f64>,
+    moderators: PyReadonlyArray2<'py, f64>,
+    moderator_names: Vec<String>,
+    clusters: Vec<PyReadonlyArray1<'py, u32>>,
+    depth: usize,
+    unit_cost: f64,
+    min_leaf_share: f64,
+    n_thresholds: usize,
+) -> PyResult<PyPolicyTreeResult> {
+    let g_sl = contiguous_f64(&gamma, "gamma")?;
+    let mod_ref = pyarray2_as_matref(&moderators)?;
+    let cl_sl = collect_u32_slices(&clusters, "clusters")?;
+    let cfg = PolicyTreeConfig {
+        depth,
+        unit_cost,
+        min_leaf_share,
+        n_thresholds,
+        vce: CgmConfig::default(),
+    };
+    let res = py
+        .allow_threads(|| fit_policy_tree(g_sl, mod_ref, &moderator_names, &cl_sl, &cfg))
+        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+    Ok(PyPolicyTreeResult {
+        depth: res.depth,
+        policy_value: res.policy_value,
+        policy_se: res.policy_se,
+        always_treat_value: res.always_treat_value,
+        gain_over_always_treat: res.gain_over_always_treat,
+        treated_share: res.treated_share,
+        root_feature: res.root_feature,
+        root_threshold: res.root_threshold,
+        left_feature: res.left_feature,
+        left_threshold: res.left_threshold,
+        right_feature: res.right_feature,
+        right_threshold: res.right_threshold,
+        leaf_actions: res.leaf_actions,
+        leaf_counts: res.leaf_counts,
+        leaf_means: res.leaf_means,
+        actions: res.actions,
+        rules: res.rules,
+        n_obs: res.n_obs,
+        min_clusters: res.min_clusters,
+    })
+}
+
+#[pyfunction]
 #[pyo3(signature = (plpr_result, lat, lon, time_id = None, cutoff_km = 250.0, df_absorbed = 1))]
 pub fn conley_vce_plpr_py<'py>(
     py: Python<'py>,
@@ -1915,6 +2232,10 @@ fn _paneldml_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyIrmResult>()?;
     m.add_class::<PyStaggeredDidResult>()?;
     m.add_class::<PyAbDmlResult>()?;
+    m.add_class::<PyPpmlResult>()?;
+    m.add_class::<PyIpcwResult>()?;
+    m.add_class::<PyPolicyValueResult>()?;
+    m.add_class::<PyPolicyTreeResult>()?;
     m.add_class::<PyWildBootstrapResult>()?;
     m.add_class::<PyLpHorizonSummary>()?;
     m.add_class::<PyLpHorizonState>()?;
@@ -1929,6 +2250,10 @@ fn _paneldml_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(fit_lpdml_py, m)?)?;
     m.add_function(wrap_pyfunction!(fit_staggered_did_py, m)?)?;
     m.add_function(wrap_pyfunction!(fit_abdml_py, m)?)?;
+    m.add_function(wrap_pyfunction!(fit_ppml_py, m)?)?;
+    m.add_function(wrap_pyfunction!(fit_ipcw_py, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_policy_value_py, m)?)?;
+    m.add_function(wrap_pyfunction!(fit_policy_tree_py, m)?)?;
     m.add_function(wrap_pyfunction!(conley_vce_plpr_py, m)?)?;
     m.add_function(wrap_pyfunction!(dyadic_vce_plpr_py, m)?)?;
     m.add_function(wrap_pyfunction!(solve_superlearner_weights_py, m)?)?;

@@ -402,7 +402,7 @@ print(pwr.summary())           # Reports DEFF_2way and Minimum Detectable Effect
 
 ## Architecture & Repository Layout
 
-`paneldml` isolates all econometrics inside `paneldml-core`, exposing zero-copy strided `PanelView<'a>` ingestion for Python and R, single-pass `ColumnArena` ingestion with process-wide `LAST_FIT` post-estimation caching for Stata, and JSON endpoints via `paneldml-wasm`. Tier 1 pure-Rust learners (`ElasticNetLearner`, `GbdtLearner`, `RidgeLearner`, `SuperLearner`) execute in parallel via Rayon work-stealing queues; Tier 2 host callbacks (`scikit-learn`, `LightGBM`, `mlr3`) run on the host thread while keeping HDFE, IFE, VCE, and wild bootstraps multi-threaded in Rust.
+`paneldml` isolates all econometrics inside `paneldml-core` (covering `PLPR`, `PLPIV`, `IRM`, `LPDML`, `StaggeredDiD`, `ABDML`, `PPML_DML`, `IPCW_Panel`, `CATEPanel`, `PolicyTree`, Bai IFE, Conley/dyadic VCE, and HAC/CGM inference), exposing full parity across zero-copy strided `PanelView<'a>` ingestion for Python (`PyO3`) and R (`extendr`, 19 entry points), single-pass `ColumnArena` ingestion with process-wide `LAST_FIT` post-estimation caching for Stata (16 SPI commands), and 13 JSON endpoints via `paneldml-wasm`. Tier 1 pure-Rust learners (`ElasticNetLearner`, `GbdtLearner`, `RidgeLearner`, `SuperLearner`) execute in parallel via Rayon work-stealing queues; Tier 2 host callbacks (`scikit-learn`, `LightGBM`, `mlr3`) run on the host thread while keeping HDFE, IFE, VCE, and wild bootstraps multi-threaded in Rust.
 
 ```text
 paneldml/
@@ -435,6 +435,11 @@ cargo test -p paneldml-core --release
 
 # R CRAN compliance check (offline vendored tarball)
 bash scripts/vendor_r_cran.sh && R CMD build --no-manual r && R CMD check --as-cran --no-manual paneldml_*.tar.gz
+
+# Generate Monte Carlo & empirical results, public Grunfeld replication, and figures
+PYTHONPATH=python python benchmarks/run_paper_artifacts.py
+PYTHONPATH=python python benchmarks/replication_public_datasets.py
+python benchmarks/generate_paper_figures.py
 
 # Reproducible Monte Carlo suite (DGPs 1-5 + scaling track)
 cd benchmarks

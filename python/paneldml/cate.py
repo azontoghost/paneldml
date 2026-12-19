@@ -447,3 +447,56 @@ class CATEPanel:
             _source_data=frame,
             _source_indices=src_indices,
         )
+
+    def _effective_gamma(self, gamma: npt.NDArray[np.float64] | None = None) -> tuple[npt.NDArray[np.float64], list[npt.NDArray[np.uint32]]]:
+        st = getattr(self, "_horizon_state", None)
+        clusters = [np.asarray(c, dtype=np.uint32) for c in st.clusters] if st is not None else [np.asarray(c, dtype=np.uint32) for c in self.model._clusters]
+        if gamma is not None:
+            return np.ascontiguousarray(gamma, dtype=np.float64), clusters
+        if self._signal_kind == "doubly_robust":
+            return np.ascontiguousarray(self._primary, dtype=np.float64), clusters
+        yt = np.asarray(self._primary, dtype=np.float64)
+        dt = np.asarray(self._secondary, dtype=np.float64)
+        den = float(np.mean(dt * dt))
+        theta_hat = float(np.mean(dt * yt) / max(den, 1e-12))
+        eff_gamma = theta_hat + dt * (yt - theta_hat * dt) / max(den, 1e-12)
+        return np.ascontiguousarray(eff_gamma, dtype=np.float64), clusters
+
+    def policy_value(
+        self,
+        actions: Sequence[int] | npt.NDArray[Any] | bytes | bytearray,
+        unit_cost: float = 0.0,
+        gamma: npt.NDArray[np.float64] | None = None,
+    ) -> Any:
+        eff_gamma, clusters = self._effective_gamma(gamma)
+        if isinstance(actions, (bytes, bytearray)):
+            act_arr = np.ascontiguousarray(np.frombuffer(actions, dtype=np.uint8))
+        else:
+            act_arr = np.ascontiguousarray(np.asarray(actions, dtype=np.uint8))
+        return _rs.evaluate_policy_value_py(eff_gamma, act_arr, float(unit_cost), clusters)
+
+    def fit_policy_tree(
+        self,
+        moderators: Sequence[str],
+        data: Any | None = None,
+        depth: int = 2,
+        unit_cost: float = 0.0,
+        min_leaf_share: float = 0.10,
+        n_thresholds: int = 12,
+        gamma: npt.NDArray[np.float64] | None = None,
+    ) -> Any:
+        eff_gamma, clusters = self._effective_gamma(gamma)
+        frame = self.model._data if data is None else data
+        st = getattr(self, "_horizon_state", None)
+        src_indices = np.asarray(st.source_indices, dtype=np.int64) if st is not None else getattr(self.model, "_source_indices", None)
+        mod_mat = _align_external_matrix(frame, moderators, src_indices, len(eff_gamma))
+        return _rs.fit_policy_tree_py(
+            eff_gamma,
+            mod_mat,
+            list(moderators),
+            clusters,
+            int(depth),
+            float(unit_cost),
+            float(min_leaf_share),
+            int(n_thresholds),
+        )

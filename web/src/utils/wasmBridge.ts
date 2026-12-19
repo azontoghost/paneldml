@@ -17,6 +17,11 @@ interface WasmExports {
   fit_irm_json?: (payloadJson: string) => string;
   fit_lpdml_json?: (payloadJson: string) => string;
   fit_staggered_did_json?: (payloadJson: string) => string;
+  fit_abdml_json?: (payloadJson: string) => string;
+  compute_conley_vce_json?: (payloadJson: string) => string;
+  fit_ppml_json?: (payloadJson: string) => string;
+  fit_ipcw_json?: (payloadJson: string) => string;
+  fit_policy_tree_json?: (payloadJson: string) => string;
   estimate_bai_ife_json?: (payloadJson: string) => string;
   compute_ovb_sensitivity_json?: (payloadJson: string) => string;
   run_diagnostics_json?: (payloadJson: string) => string;
@@ -174,4 +179,22 @@ export function fitPlprUnified(
 
 export function computeStaggeredDidSummary(rampSlope: number): StaggeredDidResult {
   return runStaggeredDidSim(rampSlope);
+}
+
+export function callWasmJsonEndpoint(
+  endpoint:
+    | 'fit_abdml_json'
+    | 'compute_conley_vce_json'
+    | 'fit_ppml_json'
+    | 'fit_ipcw_json'
+    | 'fit_policy_tree_json',
+  payload: Record<string, unknown>
+): Record<string, unknown> | null {
+  const fn = cachedWasm?.[endpoint];
+  if (typeof fn !== 'function') return null;
+  try {
+    return JSON.parse(fn(JSON.stringify(payload))) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
 }
