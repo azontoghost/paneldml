@@ -15,32 +15,28 @@
 
 ## Key Capabilities
 
-* **Five Core Panel-Native Estimators & Extensions:** Partially Linear Panel Regression (`PLPR`), Panel Instrumental Variables (`PLPIV`), Binary-Treatment Interactive Panel Models (`IRM_Panel` ATE/ATT with Hájek weights), Dynamic Local Projection DML (`LPDML`), Dynamic Panel Forward Orthogonal Deviations (`ABDML` via Arellano–Bover Helmert transforms), Staggered DiD & Event-Study DML (`StaggeredDiD`), and Conditional Average Treatment Effect projections (`CATE_Panel`: Moderator BLP, BLP Calibration, GATES, and CLAN).
-* **Eight Frontier Panel Research Extensions:** Staggered DiD & Event-Study DML (`StaggeredDiD` / `CSDML`), Zero-Preserving Poisson/Gravity DML (`PPML_DML`), Attrition-Robust Inverse Probability of Censoring Weighting (`IPCW_Panel`), Counterfactual Policy Welfare (`PolicyValue`), Auditable Depth-2 Policy Trees (`PolicyTree`), Discounted Multi-Horizon Policy Optimization (`DynamicPolicy`), Continuous-Treatment Dose-Response (`GPS_DML`), and Two-Way Clustered Panel Power & MDE (`PanelPower`).
+* **Ten Core & Frontier Panel-Native Estimators:** Partially Linear Panel Regression (`PLPR`), Panel Instrumental Variables (`PLPIV`), Binary-Treatment Interactive Panel Models (`IRM` / `IRM_Panel`, ATE/ATT with Hájek weights), Dynamic Local Projection DML (`LPDML`), Dynamic Panel Forward Orthogonal Deviations (`ABDML` via Arellano–Bover Helmert transforms), Staggered DiD & Event-Study DML (`StaggeredDiD` / `CSDML`), Zero-Preserving Poisson/Gravity DML (`PPML_DML`), Attrition-Robust Inverse Probability of Censoring Weighting (`IPCW_Panel`), Conditional Average Treatment Effect projections (`CATEPanel`: Moderator BLP, GATES, CLAN), and Optimal Policy Trees / Welfare Evaluation (`fit_policy_tree`, `policy_value`).
 * **Fold-Isolated Fixed Effects & Factor Absorption:** Conjugate-Gradient-accelerated multi-way HDFE (`within`) with cascading singleton pruning, Mundlak–Chamberlain Correlated Random Effects (`cre`, `cre_twoway`), first differences (`fd`), Arellano–Bover Helmert FOD (`ABDML`), and Bai (2009) Interactive Fixed Effects (`ife`) via dual-aspect Gram SVD, EM-SVD unbalanced matrix completion, automatic Bai–Ng ($IC_{p1}$, $IC_{p2}$) or Ahn–Horenstein rank selection, and Dhaene–Jochmans split-panel jackknife debiasing.
 * **Leakage-Free Panel Cross-Fitting & Pure-Rust ML:** Deterministic `unit_kfold`, embargoed `block_time_kfold`, and checkerboard `two_way_kfold` splits, with automatic horizon-safe embargo widening ($e_h \ge h + 1$) in `LPDML`, paired with pure-Rust `ElasticNetLearner`, Histogram GBDT (`GbdtLearner`), and NNLS `SuperLearner` stacking alongside host Python/R learners.
 * **Panel-Valid Inference & Post-Estimation Audits:** Multi-way Cameron–Gelbach–Miller clustering with spectral PSD clamping, calendar-aware Driscoll–Kraay (`scc`) and Panel Newey–West (`hac`) estimators with Bartlett/Parzen kernels and automatic Andrews (1991) / Newey–West (1994) bandwidths, spatial Haversine Conley (`conley_vce`) and Cameron–Miller dyadic network (`dyadic_vce`) covariance estimators, additive multi-way wild cluster multiplier bootstraps (Mammen/Rademacher) for simultaneous sup-$t$ bands, Chernozhukov et al. (2022) OVB sensitivity bounds ($RV$, $RV_\alpha$, covariate benchmarking, 2D contours), and automated AR(1) / parallel Pesaran CD diagnostics.
-* **Pure-Rust Speed & Zero External BLAS Fragility:** Built on `faer` (SIMD linear algebra), `rayon` (work-stealing multithreading), and `ChaCha8Rng` (stream-deterministic PRNG) with zero-copy bindings for NumPy/Polars/Pandas (`PyO3`) and R `SEXP` matrices (`extendr`), plus precompiled native `.plugin` binaries for Stata across Windows, macOS (Apple Silicon & Intel), and Linux.
+* **Pure-Rust Speed & Zero External BLAS Fragility:** Built on `faer` (SIMD linear algebra), `rayon` (work-stealing multithreading), and `ChaCha8Rng` (stream-deterministic PRNG) with zero-copy bindings for NumPy/Polars/Pandas (`PyO3`) and R `SEXP` matrices (`extendr`), plus native Stata Plugin Interface (`paneldml-stata`) and WebAssembly (`paneldml-wasm`) targets.
 
 ---
 
-## Complete 13-Model Suite Overview
+## Complete 10-Module Suite Overview
 
-| Tier | Model | Target Estimand / Identification | Python / R / Stata Entry Points |
+| Category | Module | Target Estimand / Identification | Python / R / Stata Entry Points |
 |---|---|---|---|
 | **Core** | **`PLPR`** | Partially linear panel causal effect $\theta_0$ (HDFE / CRE / FD / IFE) | `pdml.PLPR` · `plpr()` · `paneldml plpr` |
-| **Core** | **`PLPIV`** | Endogenous treatment with multi-IV $Z_{it}$, Wald $F$ & Anderson–Rubin $\chi^2$ | `pdml.PLPIV` · `plpiv()` · `paneldml plpiv` |
-| **Core** | **`IRM_Panel`** | Binary treatment ATE / ATT with Hájek-normalized AIPW & CRE | `pdml.IRM_Panel` · `irm_panel()` · `paneldml irm` |
+| **Core** | **`PLPIV`** | Endogenous treatment with multi-IV $Z_{it}$, Wald $F$ & Anderson–Rubin $\chi^2$ | `pdml.PLPIV` · `paneldml_plpiv()` · `paneldml plpiv` |
+| **Core** | **`IRM`** (`IRM_Panel`) | Binary treatment ATE / ATT with Hájek-normalized AIPW & CRE | `pdml.IRM` · `paneldml_irm()` · `paneldml irm` |
 | **Core** | **`LPDML`** | Dynamic impulse response $\theta_h$ ($h=0\dots H$) with auto-embargo $e_h \ge h+1$ | `pdml.LPDML` · `lpdml()` · `paneldml lpdml` |
-| **Core** | **`CATE_Panel`** | Heterogeneous effects: Moderator BLP, BLP calibration, GATES & CLAN | `CATEPanel` · `cate_blp()`/`cate_gates()` · `paneldml_cate` |
-| **Frontier** | **`CSDML`** | Staggered adoption cohort-time $\text{ATT}(g,t)$ & event-study $\theta(e)$ | `pdml.CSDML` · `cs_dml()` · `paneldml csdml` |
-| **Frontier** | **`PPML_DML`** | Zero-preserving multiplicative Poisson / gravity HDFE exponential score | `pdml.PPML_DML` · `ppml_dml()` · `paneldml ppml` |
-| **Frontier** | **`IPCW_Panel`** | Hájek-stabilized cross-fitted survival weighting for non-random attrition | `pdml.IPCW_Panel` · `ipcw_panel()` · `paneldml ipcw` |
-| **Frontier** | **`PolicyValue`** | Counterfactual policy value $V(\pi) = \frac{1}{n}\sum \pi(X_{it})(\Gamma_{it}-c)$ & Qini | `cate.policy_value()` · `policy_value()` · `paneldml_policy` |
-| **Frontier** | **`PolicyTree`** | Shallow depth-2 auditable policy tree search over moderators $\mathcal{T}_2$ | `cate.fit_policy_tree()` · `policy_tree()` · `paneldml_policy` |
-| **Frontier** | **`DynamicPolicy`** | Discounted multi-horizon LPDML policy optimization $\sum_h \beta^h V_h(\pi)$ | `pdml.DynamicPolicy` · `dynamic_policy()` · `paneldml_policy` |
-| **Frontier** | **`GPS_DML`** | Continuous-treatment Generalized Propensity Score dose-response $\mu(d), \theta(d)$ | `pdml.GPS_DML` · `gps_dml()` · `paneldml gps` |
-| **Frontier** | **`PanelPower`** | Analytical two-way clustered design effect $\text{DEFF}_{\text{2way}}$ & $\text{MDE}_{\text{CGM}}$ | `pdml.PanelPower` · `panel_power()` · `paneldml_power` |
+| **Core** | **`CATEPanel`** | Heterogeneous effects: Moderator BLP, GATES & CLAN | `CATEPanel` · `cate_blp()`/`cate_gates()` · `paneldml_cate` |
+| **Frontier** | **`StaggeredDiD`** (`CSDML`) | Staggered adoption cohort-time $\text{ATT}(g,t)$ & event-study $\theta(e)$ | `pdml.StaggeredDiD` · `paneldml_did()` · `paneldml staggered_did` |
+| **Frontier** | **`ABDML`** | Dynamic panel Helmert Forward Orthogonal Deviations eliminating Nickell bias | `pdml.ABDML` · `paneldml_abdml()` · `paneldml abdml` |
+| **Frontier** | **`PPML_DML`** | Zero-preserving multiplicative Poisson / gravity HDFE exponential score | `pdml.PPML_DML` · `paneldml_ppml()` · `paneldml ppml` |
+| **Frontier** | **`IPCW_Panel`** | Hájek-stabilized cross-fitted survival weighting for non-random attrition | `pdml.IPCW_Panel` · `paneldml_ipcw()` · `paneldml ipcw` |
+| **Frontier** | **`PolicyTree`** | Counterfactual welfare $V(\pi)$ & shallow auditable policy tree search | `cate.fit_policy_tree()` · `policy_tree()` · `paneldml_cate policy_tree` |
 
 ---
 
@@ -52,7 +48,7 @@
 | **CRE (Mundlak) & First-Diff DML** | Built-in | Manual | Manual | No | CRE / WG | No |
 | **Interactive Fixed Effects (Bai)** | EM-SVD + $IC_{p2}$ / ER | No | No | No | No | No |
 | **Panel Cross-Fitting** | Unit, Block+Embargo, 2-Way | Clustered only | 1-way cluster | N/A | Unit only | N/A |
-| **Core & Frontier Suite** | 5 Core + 8 Frontier | PLR, PLIV, IRM | PLR, PLIV, IRM | Linear / GLM | PLPR only | Linear LP |
+| **Estimator Suite** | 10 Core & Frontier | PLR, PLIV, IRM | PLR, PLIV, IRM | Linear / GLM | PLPR only | Linear LP |
 | **Panel Covariance (VCE)** | CGM Multi-Way, DK, NW + PSD | HC / 1-way | 1-way / 2-way | CGM, DK, NW | 1-way | NW / DK |
 | **Simultaneous Wild Bootstrap** | Multi-way (Mammen / Rad.) | IID multiplier | No | No | No | Pointwise only |
 | **OVB Sensitivity & CD Audit** | Clustered CIs + Pesaran CD | IID OVB | No | No | No | No |
@@ -342,60 +338,51 @@ paneldml plpr gdp_growth policy_shock (infl trade inv), ///
 
 ---
 
-## Frontier Panel Research Extensions (8 Models)
+## Frontier Panel Research Extensions
 
-Beyond the five core estimators, `paneldml` integrates eight specialized panel DML modules built on the same pure-Rust `HdfeSolver`, multi-way CGM/HAC VCE, and simultaneous wild cluster bootstrap engines:
+Beyond the core estimators, `paneldml` integrates specialized dynamic, count, attrition, spatial, and policy-learning modules built on the same pure-Rust `HdfeSolver`, multi-way CGM/HAC VCE, and simultaneous wild cluster bootstrap engines:
 
 ```python
 import paneldml as pdml
 from paneldml.cate import CATEPanel
 
-# 1. Staggered DiD & Event-Study DML (CSDML): cohort-time ATT(g, t) + uniform event-study bands
-cs = pdml.CSDML(
-    data=panel_df, y="log_wage", cohort="first_treat_year", x=controls,
+# 1. Staggered DiD & Event-Study DML (StaggeredDiD / CSDML)
+cs = pdml.StaggeredDiD(
+    data=panel_df, y="log_wage", d="treated", cohort_id="first_treat_year", x=controls,
     unit_id="worker_id", time_id="year", control_group="never_treated",
-    resampling="unit_kfold", n_folds=5, vce="cluster", cluster=["worker_id", "year"], seed=42,
-).fit().bootstrap(n_boot=2000, weights="mammen")
-
-# 2. High-Dimensional FE Poisson / Gravity DML (PPML_DML): zero-preserving multiplicative scores
-ppml = pdml.PPML_DML(
-    data=trade_df, y="bilateral_exports", d="rta_indicator", x=gravity_controls,
-    fe=["exporter#year", "importer#year", "pair_id"], unit_id="pair_id", time_id="year",
-    resampling="unit_kfold", n_folds=5, vce="cluster", cluster=["pair_id", "year"], seed=42,
+    k_unit_folds=5, n_boot=500, seed=42,
 ).fit()
 
-# 3. Attrition-Robust Panel DML (IPCW_Panel): Hajek-stabilized survival weights for non-random exit
+# 2. Dynamic Panel Forward Orthogonal Deviations (ABDML)
+ab = pdml.ABDML(
+    data=panel_df, y="log_emp", d="log_wage", x=controls,
+    unit_id="firm_id", time_id="year", n_lags=2, k_unit_folds=5, seed=42,
+).fit()
+
+# 3. High-Dimensional FE Poisson / Gravity DML (PPML_DML): zero-preserving multiplicative scores
+ppml = pdml.PPML_DML(
+    data=trade_df, y="patents", d="log_rd", x=controls,
+    fe=["firm_id", "year"], unit_id="firm_id", time_id="year",
+    resampling="unit_kfold", n_folds=5, cluster=["firm_id", "year"], seed=42,
+).fit()
+
+# 4. Attrition-Robust Panel DML (IPCW_Panel): survival weights for non-random exit
 ipcw = pdml.IPCW_Panel(
     data=firm_df, y="log_tfp", d="grant", observed="in_sample", x=controls,
     fe=["firm_id", "year"], unit_id="firm_id", time_id="year",
-    fe_strategy="within", resampling="two_way_kfold", n_folds=(5, 4), seed=42,
+    fe_strategy="cre", resampling="unit_kfold", n_folds=5, seed=42,
 ).fit()
 
-# 4 & 5. Counterfactual Policy Value V(pi) & Shallow Depth-2 Auditable Policy Tree (T_2)
-cate = CATEPanel(irm_fit, moderators=["firm_size", "export_share", "rd_intensity"])
-pv   = cate.policy_value(unit_cost=0.85, budget_share=0.30, n_boot=2000, seed=42)
-tree = cate.fit_policy_tree(depth=2, unit_cost=0.85, min_leaf_share=0.10)
-print(tree.rules())
+# 5. Optimal Policy Tree & Counterfactual Policy Value V(pi)
+cate = CATEPanel(irm_fit)
+tree = cate.fit_policy_tree(moderators=["firm_size", "export_share"], depth=2, unit_cost=0.10, min_leaf_share=0.10)
+pv   = cate.policy_value(actions=tree.actions, unit_cost=0.10)
+print(tree.rules)
+print(f"Policy value = {pv.value:.4f} (SE = {pv.se:.4f})")
 
-# 6. Dynamic Multi-Horizon Discounted Policy Optimization (DynamicPolicy)
-dyn_pol = pdml.DynamicPolicy(
-    lpdml_fit=lp, moderators=["debt_to_gdp", "openness"],
-    discount_beta=0.95, unit_cost=0.50, depth=2,
-).fit()
-
-# 7. Continuous-Treatment Dose-Response Curve (GPS_DML): mu(d) & marginal theta(d)
-gps = pdml.GPS_DML(
-    data=df, y="log_output", d="subsidy_rate", x=controls,
-    fe=["firm_id", "year"], unit_id="firm_id", time_id="year",
-    dose_grid=25, kernel="epanechnikov", vce="cluster", cluster=["firm_id", "year"], seed=42,
-).fit()
-
-# 8. Analytical Two-Way Clustered Panel Power & MDE Calculator (PanelPower)
-pwr = pdml.PanelPower(
-    n_units=500, n_periods=12, rho_unit=0.35, rho_time=0.12,
-    r2_nuisance_y=0.55, r2_nuisance_d=0.30, alpha=0.05, power=0.80,
-).compute()
-print(pwr.summary())           # Reports DEFF_2way and Minimum Detectable Effect (MDE_CGM)
+# 6. Spatial Haversine Conley & Undirected Dyadic Network VCE
+conley = fit.conley_vce(lat="lat", lon="lon", cutoff_km=250.0)
+dyadic = fit.dyadic_vce(origin_id="origin_id", dest_id="dest_id")
 ```
 
 ---

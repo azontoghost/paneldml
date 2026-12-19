@@ -18,7 +18,9 @@ __all__ = [
     "LPDML",
     "PLPIV",
     "IRM",
+    "IRM_Panel",
     "StaggeredDiD",
+    "CSDML",
     "ABDML",
     "PPML_DML",
     "IPCW_Panel",
@@ -1262,3 +1264,8 @@ class IPCW_Panel:
             f"PanelDML: IPCW_Panel Summary\n"
             f"  theta = {self.theta:.6f}  (SE = {self.se:.6f}, attrition = {100.0 * self.attrition_rate:.1f}%)"
         )
+
+
+# Public aliases matching cross-language documentation conventions
+IRM_Panel = IRM
+CSDML = StaggeredDiD

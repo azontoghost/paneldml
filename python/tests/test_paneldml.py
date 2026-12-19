@@ -861,5 +861,17 @@ def test_ppml_ipcw_and_policy_tree():
     assert abs(pv.value - tree.policy_value) < 1e-12
 
 
+def test_public_api_exports():
+    import paneldml as pdml
+    import paneldml.cate as pdml_cate
+
+    for sym in pdml.__all__:
+        assert hasattr(pdml, sym), f"Missing export paneldml.{sym}"
+    for sym in pdml_cate.__all__:
+        assert hasattr(pdml_cate, sym), f"Missing export paneldml.cate.{sym}"
+    assert pdml.IRM_Panel is pdml.IRM
+    assert pdml.CSDML is pdml.StaggeredDiD
+
+
 
 

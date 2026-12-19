@@ -21,15 +21,15 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LassoCV
 
-from paneldml import ABDML, IRM, LPDML, PLPIV, PLPR, GbdtSpec, StaggeredDiD
+from paneldml import ABDML, IPCW_Panel, IRM, LPDML, PLPIV, PLPR, PPML_DML, GbdtSpec, StaggeredDiD
 from paneldml.cate import CATEPanel
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "benchmarks" / "results"
 TABLES_DIR = ROOT / "paper" / "tables"
 
-N_MC_STATIC = 80
-N_MC_LPDML = 60
+N_MC_STATIC = int(os.environ.get("PANELDML_MC_STATIC", "500"))
+N_MC_LPDML = int(os.environ.get("PANELDML_MC_LPDML", "200"))
 
 
 def _mc_row(
@@ -397,6 +397,102 @@ def run_dgp7_staggered_did() -> dict[str, Any]:
     }
 
 
+def run_dgp8_ppml_zeros() -> dict[str, Any]:
+    """DGP 8: Zero-inflated heteroskedastic multiplicative Poisson panel (PPML_DML vs log(1+Y) OLS)."""
+    theta_true = 0.70
+    n_u, n_t = 80, 10
+    e_ols, s_ols, e_pp, s_pp = [], [], [], []
+    zero_shares = []
+    for r in range(N_MC_STATIC):
+        rng = np.random.default_rng(81000 + r)
+        n = n_u * n_t
+        u = np.repeat(np.arange(n_u, dtype=np.int32), n_t)
+        t = np.tile(np.arange(n_t, dtype=np.int32), n_u)
+        alpha = rng.normal(-0.3, 0.55, n_u)
+        gamma = rng.normal(0.0, 0.25, n_t)
+        x0 = rng.uniform(-1.0, 1.0, n)
+        x1 = rng.uniform(-1.0, 1.0, n)
+        d = 0.45 * x0 - 0.30 * x1 + 0.45 * alpha[u] + 0.25 * gamma[t] + rng.normal(0.0, 0.55, n)
+        eta = theta_true * d + 0.40 * x0 - 0.25 * x1 + alpha[u] + gamma[t]
+        mu = np.exp(np.clip(eta, -5.0, 4.0))
+        y = rng.poisson(mu).astype(np.float64)
+        zero_shares.append(float(np.mean(y == 0.0)))
+        df = pd.DataFrame({"unit_id": u, "time_id": t, "y": y, "d": d, "x0": x0, "x1": x1})
+
+        bt, st = _twfe_ols(np.log1p(y), d, np.column_stack([x0, x1]), u, t)
+        e_ols.append(bt); s_ols.append(st)
+
+        pp = PPML_DML(
+            df, y="y", d="d", x=["x0", "x1"],
+            fe=["unit_id", "time_id"], resampling="unit_kfold", n_folds=4,
+            cluster=["unit_id", "time_id"], seed=42 + r,
+        ).fit()
+        e_pp.append(pp.theta); s_pp.append(pp.se)
+
+    return {
+        "id": "dgp8_ppml_zeros",
+        "title": "DGP 8: Zero-Preserving Poisson Panel (PPML_DML)",
+        "n_obs": n_u * n_t,
+        "reps": N_MC_STATIC,
+        "mean_zero_pct": round(100.0 * float(np.mean(zero_shares)), 1),
+        "methods": {
+            "Naive log(1+Y) TWFE OLS": _mc_row(e_ols, s_ols, theta_true),
+            "paneldml PPML\\_DML (2-way FE)": _mc_row(e_pp, s_pp, theta_true),
+        },
+    }
+
+
+def run_dgp9_ipcw_attrition() -> dict[str, Any]:
+    """DGP 9: Selective non-random panel attrition with heterogeneous effects (IPCW_Panel vs complete-case)."""
+    theta_true = 1.00
+    n_u, n_t = 120, 8
+    e_cc, s_cc, e_ip, s_ip = [], [], [], []
+    attr_rates = []
+    for r in range(N_MC_STATIC):
+        rng = np.random.default_rng(91000 + r)
+        n = n_u * n_t
+        u = np.repeat(np.arange(n_u, dtype=np.int32), n_t)
+        t = np.tile(np.arange(n_t, dtype=np.int32), n_u)
+        alpha = rng.normal(0.0, 0.5, n_u)
+        w0 = rng.uniform(-1.5, 1.5, n)
+        w1 = rng.uniform(-1.2, 1.2, n)
+        d = 0.4 * w0 + 0.35 * alpha[u] + rng.normal(0.0, 0.75, n)
+        tau = theta_true + 0.9 * w0
+        y = tau * d + 0.45 * w0 - 0.30 * w1 + 0.6 * alpha[u] + rng.normal(0.0, 0.40, n)
+        p_obs = 1.0 / (1.0 + np.exp(-(0.4 + 1.3 * w0)))
+        obs = (rng.uniform(0.0, 1.0, n) < p_obs).astype(np.uint8)
+        attr_rates.append(float(np.mean(obs == 0)))
+        df = pd.DataFrame({"unit_id": u, "time_id": t, "y": y, "d": d, "w0": w0, "w1": w1, "obs": obs})
+
+        df_cc = df[df["obs"] == 1].copy().reset_index(drop=True)
+        cc = PLPR(
+            df_cc, y="y", d="d", x=["w0", "w1"],
+            fe=["unit_id", "time_id"], fe_strategy="cre",
+            resampling="unit_kfold", n_folds=4, cluster=["unit_id", "time_id"], seed=42 + r,
+        ).fit()
+        e_cc.append(cc.theta); s_cc.append(cc.se)
+
+        ip = IPCW_Panel(
+            df, y="y", d="d", x=["w0", "w1"], observed="obs",
+            unit_id="unit_id", time_id="time_id",
+            fe_strategy="cre", resampling="unit_kfold", n_folds=4,
+            cluster=["unit_id", "time_id"], seed=42 + r,
+        ).fit()
+        e_ip.append(ip.theta); s_ip.append(ip.se)
+
+    return {
+        "id": "dgp9_ipcw_attrition",
+        "title": "DGP 9: Selective Attrition (IPCW_Panel)",
+        "n_obs": n_u * n_t,
+        "reps": N_MC_STATIC,
+        "mean_attrition_pct": round(100.0 * float(np.mean(attr_rates)), 1),
+        "methods": {
+            "Naive Complete-Case PLPR": _mc_row(e_cc, s_cc, theta_true),
+            "paneldml IPCW\\_Panel (CRE)": _mc_row(e_ip, s_ip, theta_true),
+        },
+    }
+
+
 def run_dgp8_lpdml_joint() -> dict[str, Any]:
     true_irf = [0.6, 0.4, 0.2, 0.05, 0.0]
     n_u, n_t, p = 40, 90, 4
@@ -663,8 +759,9 @@ def write_latex_tables(data: dict[str, Any]) -> None:
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\footnotesize",
-        r"\renewcommand{\arraystretch}{1.12}",
+        r"\scriptsize",
+        r"\renewcommand{\arraystretch}{1.03}",
+        r"\resizebox{0.96\textwidth}{!}{%",
         r"\begin{tabular}{llrrrr}",
         r"\toprule",
         r"\textbf{DGP Scenario} & \textbf{Estimator} & \textbf{Bias} & \textbf{RMSE} & $\overline{\text{SE}}/\text{SD}$ & \textbf{95\% Cov.} \\",
@@ -679,8 +776,9 @@ def write_latex_tables(data: dict[str, Any]) -> None:
             lines.append(rf"  & {tex_name} & ${b_str}$ & ${m['rmse']:.3f}$ & ${m['se_sd_ratio']:.2f}$ & ${m['coverage_95']:.1f}\%$ \\")
     lines.extend([
         r"\bottomrule",
-        r"\end{tabular}",
-        rf"\caption{{\label{{tab:mc-static}} Finite-sample bias, RMSE, standard-error calibration ($\overline{{\text{{SE}}}}/\text{{SD}}$), and empirical 95\% confidence interval coverage across DGPs~1--7 ($R = {N_MC_STATIC}$ replications per DGP executed directly through compiled \texttt{{paneldml}}).}}",
+        r"\end{tabular}%",
+        r"}",
+        rf"\caption{{\label{{tab:mc-static}} Finite-sample bias, RMSE, standard-error calibration ($\overline{{\text{{SE}}}}/\text{{SD}}$), and empirical 95\% confidence interval coverage across DGPs~1--9 ($R = {N_MC_STATIC}$ replications per DGP executed directly through compiled \texttt{{paneldml}}).}}",
         r"\end{table}",
     ])
     (TABLES_DIR / "tab_mc_static.tex").write_text("\n".join(lines), encoding="utf-8", newline="\n")
@@ -800,6 +898,8 @@ def main() -> None:
         run_dgp5_plpiv(),
         run_dgp6_dynamic_abdml(),
         run_dgp7_staggered_did(),
+        run_dgp8_ppml_zeros(),
+        run_dgp9_ipcw_attrition(),
     ]
     mc_lpdml = run_dgp8_lpdml_joint()
     runtime = run_runtime_scaling()

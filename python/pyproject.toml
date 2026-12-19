@@ -11,7 +11,7 @@ readme = "../README.md"
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }
 authors = [
-    { name = "SA Sarkodie", email = "asumadusarkodiesamuel@yahoo.com" },
+    { name = "Samuel Asumadu Sarkodie", email = "asumadusarkodiesamuel@yahoo.com" },
 ]
 keywords = [
     "econometrics",
@@ -72,7 +72,7 @@ Issues = "https://github.com/azontoghost/paneldml/issues"
 
 [tool.maturin]
 manifest-path = "../crates/paneldml-py/Cargo.toml"
-python-source = "src"
+python-source = "."
 module-name = "paneldml._paneldml_rs"
 features = ["extension-module"]
 strip = true

@@ -1,38 +1,64 @@
-*! version 0.1.0  09dec2026  CATE_Panel: Moderator BLP & GATES with Simultaneous Wild-Bootstrap Bands
+*! version 0.2.0  19dec2026  CATE_Panel: Moderator BLP, GATES, and PolicyTree
 program define paneldml_cate, rclass
     version 17.0
     if "`e(cmd)'" != "paneldml" {
         di as error "paneldml_cate requires a prior paneldml estimation."
         exit 301
     }
-    if !inlist("`e(subcmd)'", "plpr", "irm", "lpdml") {
-        di as error "paneldml_cate is supported after plpr, irm, or lpdml."
-        exit 198
-    }
 
     gettoken subcmd 0 : 0, parse(" ,")
     local subcmd = lower(trim("`subcmd'"))
-    if !inlist("`subcmd'", "blp", "gates") {
-        di as error "Use 'paneldml_cate blp' or 'paneldml_cate gates'."
+    if !inlist("`subcmd'", "blp", "gates", "policy_tree") {
+        di as error "Use 'paneldml_cate blp', 'paneldml_cate gates', or 'paneldml_cate policy_tree'."
         exit 198
     }
-    _paneldml_cate_ensure_plugin
-    if "`subcmd'" == "blp" _paneldml_cate_blp `0'
-    else                    _paneldml_cate_gates `0'
-    return add
+
+    if "`subcmd'" == "blp" {
+        syntax varlist(numeric min=1 max=1)
+        tempvar y_dum d_dum u_dum t_dum
+        quietly gen double `y_dum' = 0
+        quietly gen double `d_dum' = 0
+        quietly gen double `u_dum' = 0
+        quietly gen double `t_dum' = 0
+        plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist', "cate_blp" "5"
+        return scalar het_p = scalar(paneldml_blp_het_p)
+        capture confirm matrix paneldml_blp
+        if _rc == 0 return matrix blp = paneldml_blp
+    }
+    else if "`subcmd'" == "gates" {
+        syntax varlist(numeric min=1 max=1) [, Ngroups(integer 4) GENgroup(name)]
+        tempvar y_dum d_dum u_dum t_dum
+        quietly gen double `y_dum' = 0
+        quietly gen double `d_dum' = 0
+        quietly gen double `u_dum' = 0
+        quietly gen double `t_dum' = 0
+        if "`gengroup'" != "" {
+            quietly gen double `gengroup' = .
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' `gengroup', "cate_gates" "`ngroups'" "5" "6"
+        }
+        else {
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist', "cate_gates" "`ngroups'" "5" "0"
+        }
+        return scalar tb_diff = scalar(paneldml_gates_tb)
+        return scalar het_p   = scalar(paneldml_gates_het_p)
+    }
+    else if "`subcmd'" == "policy_tree" {
+        syntax varlist(numeric min=1 max=1) [, Depth(integer 2) Cost(real 0) GENaction(name)]
+        tempvar y_dum d_dum u_dum t_dum
+        quietly gen double `y_dum' = 0
+        quietly gen double `d_dum' = 0
+        quietly gen double `u_dum' = 0
+        quietly gen double `t_dum' = 0
+        if "`genaction'" != "" {
+            quietly gen double `genaction' = .
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' `genaction', "policy_tree" "`depth'" "`cost'" "5" "6"
+        }
+        else {
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist', "policy_tree" "`depth'" "`cost'" "5" "0"
+        }
+        return scalar value = scalar(paneldml_policy_val)
+        return scalar se    = scalar(paneldml_policy_se)
+        return scalar gain  = scalar(paneldml_policy_gain)
+        return scalar share = scalar(paneldml_policy_share)
+    }
 end
-
-* Subcommand 1: paneldml_cate blp varlist [, horizon(#) nocenter boot(2000) weights(mammen) level(95) seed(42)]
-* Calls: plugin call paneldml_plugin `varlist', "cate_blp" "`blp_params'" "`out_handles'"
-* Returns: r(table) [(q+1) x 7], r(V), r(crit_simultaneous), r(p_joint_het), r(N), r(N_clust)
-
-* Subcommand 2: paneldml_cate gates [varlist] [, ngroups(5) mlcate(rust_lasso) ridge(1.0)
-*   resampling() kfolds(5 5) boot(2000) weights(mammen) genproxy(newvar) gengroup(newvar) plot saving()]
-* Calls: plugin call paneldml_plugin `varlist' `out_vars', "cate_gates" "`gates_params'" "`learner_flags'" "`out_handles'"
-* Returns: r(gates) [G x 9], r(V), r(beta_ate), r(beta_het), r(p_het), r(tb_diff), r(tb_p), r(p_joint_het)
-
-* Publication-ready GATES plot with simultaneous uniform band + pointwise CI + ATE dashed line:
-*   twoway (rcap Sim_Lo Sim_Hi Group, lcolor(navy%45) lwidth(medthick)) ///
-*          (rcap Pt_Lo Pt_Hi Group, lcolor(navy) lwidth(medium)) ///
-*          (connected Gamma Group, lcolor(navy) mcolor(navy) msymbol(O)), ///
-*          yline(`ate_val', lpattern(dash) lcolor(cranberry)) xlabel(1(1)`ngroups')

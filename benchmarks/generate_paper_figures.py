@@ -57,6 +57,8 @@ def make_fig1_mc_bias_coverage(data: dict[str, Any]) -> None:
         "DGP 5\nIV",
         "DGP 6\nABDML",
         "DGP 7\nDiD",
+        "DGP 8\nPPML",
+        "DGP 9\nIPCW",
     ]
     naive_bias, dml_bias = [], []
     naive_cov, dml_cov = [], []
@@ -81,8 +83,8 @@ def make_fig1_mc_bias_coverage(data: dict[str, Any]) -> None:
     ax_b.set_title(r"A. Absolute Finite-Sample Bias $|\mathrm{Mean}(\hat{\theta} - \theta_0)|$", loc="left", fontfamily="Georgia", fontsize=11.0, fontweight="bold", pad=10, color=INK_PRIMARY)
     ax_b.set_ylabel("Absolute Bias", fontsize=9.8, fontweight="semibold")
     ax_b.set_xticks(x)
-    ax_b.set_xticklabels(labels, fontsize=8.0)
-    ax_b.set_ylim(0, max(naive_bias) * 1.18)
+    ax_b.set_xticklabels(labels, fontsize=7.3)
+    ax_b.set_ylim(0, max(naive_bias) * 1.26)
     for rect in b1:
         h = rect.get_height()
         if h > 0.08:
@@ -90,19 +92,19 @@ def make_fig1_mc_bias_coverage(data: dict[str, Any]) -> None:
     for rect in b2:
         h = rect.get_height()
         ax_b.text(rect.get_x() + rect.get_width() / 2, h + 0.02, f"{h:.2f}", ha="center", va="bottom", fontsize=7.6, color=COLORS["prussian"], fontweight="bold")
-    style_editorial_legend(ax_b, loc="upper left")
+    style_editorial_legend(ax_b, loc="upper right")
 
     # Panel B: Empirical 95% Coverage
     style_editorial_axes(ax_c, "y")
     ax_c.axhspan(91.0, 99.0, color="#cce7e4", alpha=0.35, zorder=0)
     ax_c.axhline(95.0, color=COLORS["truth"], linestyle="--", linewidth=1.1, zorder=1)
-    ax_c.text(6.42, 96.0, "95% Nominal", ha="right", va="bottom", fontsize=8.0, color=INK_PRIMARY, bbox=dict(facecolor=BG_WHITE, edgecolor="none", pad=0.12))
+    ax_c.text(len(labels) - 0.58, 96.0, "95% Nominal", ha="right", va="bottom", fontsize=8.0, color=INK_PRIMARY, bbox=dict(facecolor=BG_WHITE, edgecolor="none", pad=0.12))
     ax_c.bar(x - w / 2, naive_cov, width=w, color=COLORS["terracotta"], alpha=0.85, label="Baseline / Naive Inference", zorder=2)
     ax_c.bar(x + w / 2, dml_cov, width=w, color=COLORS["emerald"], alpha=0.95, label="paneldml Inference", zorder=2)
     ax_c.set_title("B. Empirical 95% Confidence Interval Coverage (%)", loc="left", fontfamily="Georgia", fontsize=11.0, fontweight="bold", pad=10, color=INK_PRIMARY)
     ax_c.set_ylabel("Empirical Coverage (%)", fontsize=9.8, fontweight="semibold")
     ax_c.set_xticks(x)
-    ax_c.set_xticklabels(labels, fontsize=8.0)
+    ax_c.set_xticklabels(labels, fontsize=7.3)
     ax_c.set_ylim(0, 122)
     style_editorial_legend(ax_c, loc="upper left", ncol=2)
 

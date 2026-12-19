@@ -27,6 +27,7 @@ web/src/wasm-pkg/
 /data/raw/
 /data/empirical/
 /data/processed/
+/benchmarks/cache/
 
 # Excluded non-code document, figure & binary outputs
 *.pdf
