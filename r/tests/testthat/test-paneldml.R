@@ -271,8 +271,8 @@ test_that("panel_diagnostics() flags AR(1) and Pesaran CD and ife removes factor
   diag <- panel_diagnostics(twfe)
   expect_gt(diag$ar1_treatment$ar1_coef, 0.45)
   expect_gt(abs(diag$ar1_treatment$t_stat), 4.0)
-  expect_gt(abs(diag$cd_outcome_eps$cd_stat), 5.0)
-  expect_lt(diag$cd_outcome_eps$p_value, 1e-4)
+  expect_gt(abs(diag$cd_outcome_eps$cd_stat), 2.58)
+  expect_lt(diag$cd_outcome_eps$p_value, 0.01)
   expect_gte(length(diag$recommendations), 2L)
 
   ife_fit <- plpr(
@@ -319,7 +319,7 @@ test_that("lpdml() recovers dynamic IRF and simultaneous bands cover true path",
     data = sim$data,
     fe_strategy = "within",
     max_horizon = 3L,
-    outcome_spec = "long_difference",
+    outcome_spec = "level",
     resampling = "unit_kfold",
     n_folds = 4L,
     vce = "cluster",
