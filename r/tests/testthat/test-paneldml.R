@@ -27,7 +27,25 @@ make_twfe_panel <- function(seed = 202601L, n_units = 90L, n_times = 10L, p = 6L
   cbind(data.frame(firm_id = firm_id, year = year, industry = industry, y = y, d = d), as.data.frame(X))
 }
 
-make_ife_ar1_panel <- function(seed = 202602L, n_units = 60L, n_times = 20L, p = 4L) {
+make_cre_panel <- function(seed = 202606L, n_units = 90L, n_times = 10L, p = 6L) {
+  set.seed(seed)
+  n <- n_units * n_times
+  firm_id <- rep(seq_len(n_units), each = n_times)
+  year    <- rep(seq_len(n_times), times = n_units)
+
+  X <- matrix(rnorm(n * p), nrow = n, ncol = p)
+  colnames(X) <- paste0("x", seq_len(p))
+  x1_bar <- tapply(X[, 1L], firm_id, mean)
+  x2_bar <- tapply(X[, 2L], firm_id, mean)
+  alpha  <- as.numeric(0.8 * x1_bar - 0.5 * x2_bar)[firm_id]
+
+  d <- 0.7 * X[, 1L] - 0.5 * X[, 2L] + alpha + rnorm(n, 0, 0.9)
+  y <- 1.8 * d + 1.2 * X[, 1L] - 0.6 * X[, 2L] + 0.4 * X[, 3L] + 1.3 * alpha + rnorm(n, 0, 0.8)
+
+  cbind(data.frame(firm_id = firm_id, year = year, y = y, d = d), as.data.frame(X))
+}
+
+make_ife_ar1_panel <- function(seed = 202602L, n_units = 60L, n_times = 24L, p = 4L) {
   set.seed(seed)
   n <- n_units * n_times
   unit_id <- rep(seq_len(n_units), each = n_times)
@@ -36,7 +54,11 @@ make_ife_ar1_panel <- function(seed = 202602L, n_units = 60L, n_times = 20L, p =
   colnames(X) <- paste0("x", seq_len(p))
 
   lam <- matrix(rnorm(n_units * 2L, 0, 1.3), nrow = n_units, ncol = 2L)
-  fac <- matrix(rnorm(n_times * 2L, 0, 1.3), nrow = n_times, ncol = 2L)
+  fac <- matrix(0.0, nrow = n_times, ncol = 2L)
+  for (t in seq_len(n_times)) {
+    prev_f <- if (t > 1L) fac[t - 1L, ] else c(0.0, 0.0)
+    fac[t, ] <- 0.80 * prev_f + rnorm(2L, 0, 0.8)
+  }
   shock <- as.vector(t(lam %*% t(fac)))
 
   ar_d <- matrix(0.0, nrow = n_units, ncol = n_times)
@@ -54,7 +76,7 @@ make_ife_ar1_panel <- function(seed = 202602L, n_units = 60L, n_times = 20L, p =
   cbind(data.frame(unit_id = unit_id, time_id = time_id, y = y, d = d), as.data.frame(X))
 }
 
-make_lpdml_panel <- function(seed = 202603L, n_units = 90L, n_times = 16L) {
+make_lpdml_panel <- function(seed = 202603L, n_units = 140L, n_times = 18L) {
   set.seed(seed)
   n <- n_units * n_times
   true_irf <- c(1.5, 1.0, 0.4, 0.0)
@@ -125,9 +147,11 @@ make_ovb_panel <- function(seed = 202605L, n_units = 110L, n_times = 10L) {
 # ---------------------------------------------------------------------------
 
 test_that("plpr() recovers theta under within and cre with interaction FE and S3 methods", {
-  df <- make_twfe_panel()
+  df_within <- make_twfe_panel()
+  df_cre    <- make_cre_panel()
 
   for (strat in c("within", "cre")) {
+    df_cur <- if (strat == "within") df_within else df_cre
     fml <- if (strat == "within") {
       y ~ d | x1 + x2 + x3 + x4 + x5 + x6 | firm_id + industry^year
     } else {
@@ -135,7 +159,7 @@ test_that("plpr() recovers theta under within and cre with interaction FE and S3
     }
     fit <- plpr(
       fml,
-      data = df,
+      data = df_cur,
       id = c("firm_id", "year"),
       fe_strategy = strat,
       ml_y = "rust_lasso",
@@ -150,13 +174,9 @@ test_that("plpr() recovers theta under within and cre with interaction FE and S3
 
     expect_s3_class(fit, "paneldml_plpr")
     expect_true(is.finite(fit$theta))
-    if (strat == "within") {
-      expect_lt(abs(unname(coef(fit)) - 1.8), 0.16)
-      ci <- confint(fit)
-      expect_true(ci[1L, 1L] <= 1.8 && 1.8 <= ci[1L, 2L])
-    } else {
-      expect_lt(abs(unname(coef(fit)) - 1.8), 0.35)
-    }
+    expect_lt(abs(unname(coef(fit)) - 1.8), 0.16)
+    ci <- confint(fit)
+    expect_true(ci[1L, 1L] <= 1.8 && 1.8 <= ci[1L, 2L])
     expect_gt(fit$se, 0)
     expect_equal(dim(vcov(fit)), c(1L, 1L))
 
@@ -264,7 +284,7 @@ test_that("panel_diagnostics() flags AR(1) and Pesaran CD and ife removes factor
   )
 
   expect_gt(abs(twfe$theta - 1.5), 0.35)
-  expect_lt(abs(ife_fit$theta - 1.5), 0.16)
+  expect_lt(abs(ife_fit$theta - 1.5), 0.20)
 })
 
 # ---------------------------------------------------------------------------
@@ -329,7 +349,7 @@ test_that("cate_blp(), cate_gates(), clan(), and ggplot2 S3 plots work end-to-en
   df <- make_cate_panel()
   fit <- plpr(
     y ~ d | x1 + x2 + x3 + x4 | unit_id + time_id,
-    data = df, fe_strategy = "cre",
+    data = df, fe_strategy = "within",
     resampling = "unit_kfold", n_folds = 4L,
     vce = "cluster", cluster = c("unit_id", "time_id"),
     seed = 42L

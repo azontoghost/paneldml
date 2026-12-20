@@ -1108,8 +1108,11 @@ mod tests {
         fn mock_spi_matrix_writes() -> i32;
     }
 
+    static MOCK_SPI_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn stata_spi_dispatch_runs_plpr_sensitivity_diagnostics_and_cate() {
+        let _guard = MOCK_SPI_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let n_u = 30usize;
         let n_t = 6usize;
         let n = n_u * n_t;
@@ -1159,6 +1162,7 @@ mod tests {
 
     #[test]
     fn stata_spi_dispatch_runs_abdml_ppml_and_ipcw() {
+        let _guard = MOCK_SPI_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let n_u = 28usize;
         let n_t = 8usize;
         let n = n_u * n_t;
