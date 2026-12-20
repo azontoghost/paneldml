@@ -1,8 +1,9 @@
 *! version 0.1.0  20dec2026  Platform-aware Stata SPI plugin loader
 program define paneldml_ensure_plugin
     version 17.0
-    capture program list paneldml_plugin
-    if _rc == 0 exit
+    * Detect if plugin is already loaded without dropping/reloading it (which would clear LAST_FIT)
+    capture plugin call paneldml_plugin, "__ping__"
+    if _rc != 199 exit
 
     local os = lower("`c(os)'")
     local mach = lower("`c(machine_type)'")
@@ -53,7 +54,7 @@ program define _paneldml_load_plugin
     args plugin_path
     tempfile loader
     tempname fh
-    file open `fh' using "`loader'", write text replace
+    quietly file open `fh' using "`loader'", write text replace
     file write `fh' "capture program drop paneldml_plugin" _n
     file write `fh' `"program paneldml_plugin, plugin using("`plugin_path'")"' _n
     file close `fh'
