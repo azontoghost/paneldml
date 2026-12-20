@@ -69,12 +69,24 @@ and {helpb paneldml_cate}.
 {marker examples}{...}
 {title:Examples}
 
-{phang2}{cmd:. paneldml plpr y d (x1 x2 x3 x4), id(firm_id year) festrategy(within) kfolds(4) seed(42)}{p_end}
-{phang2}{cmd:. paneldml plpr y d (x1 x2 x3 x4), id(firm_id year) festrategy(ife)}{p_end}
-{phang2}{cmd:. paneldml lpdml y d (x1 x2 x3 x4), id(firm_id year) horizon(4)}{p_end}
-{phang2}{cmd:. paneldml ppml patents rnd (x1 x2), id(firm_id year)}{p_end}
+{pstd}Setup using official Stata dataset ({cmd:webuse grunfeld}):{p_end}
+{phang2}{cmd:. webuse grunfeld, clear}{p_end}
+{phang2}{cmd:. paneldml plpr invest mvalue (kstock), absorb(company year) id(company year) festrategy(within) kfolds(4) seed(42)}{p_end}
 {phang2}{cmd:. paneldml_diag}{p_end}
 {phang2}{cmd:. paneldml_sens, r2y(0.05) r2d(0.05)}{p_end}
+{phang2}{cmd:. paneldml_cate blp kstock}{p_end}
+
+{pstd}Dynamic panel Arellano-Bover FOD using {cmd:webuse abdata}:{p_end}
+{phang2}{cmd:. webuse abdata, clear}{p_end}
+{phang2}{cmd:. paneldml abdml n w (k ys), id(id year) lags(2) kfolds(4) seed(42)}{p_end}
+
+{pstd}Full estimator suite using the ancillary sample dataset ({cmd:paneldml_sample.dta}):{p_end}
+{phang2}{cmd:. use paneldml_sample.dta, clear}{p_end}
+{phang2}{cmd:. paneldml plpr y d (x1 x2 x3 x4), id(firm_id year) festrategy(ife)}{p_end}
+{phang2}{cmd:. paneldml plpiv y d (x1 x2 x3 x4) (z1), id(firm_id year)}{p_end}
+{phang2}{cmd:. paneldml lpdml y d (x1 x2 x3 x4), id(firm_id year) horizon(4)}{p_end}
+{phang2}{cmd:. paneldml ppml patents d (x1 x2 x3 x4), id(firm_id year)}{p_end}
+{phang2}{cmd:. do paneldml_example.do}{p_end}
 
 {marker results}{...}
 {title:Stored results}

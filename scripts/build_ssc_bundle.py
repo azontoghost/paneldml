@@ -25,6 +25,8 @@ STATA_SOURCES = (
     "paneldml_sens.sthlp",
     "paneldml_diag.sthlp",
     "paneldml_cate.sthlp",
+    "paneldml_sample.dta",
+    "paneldml_example.do",
 )
 
 
@@ -109,13 +111,15 @@ Citation
 --------
 Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference (Version {tag}) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749
 
-Attached Archive Contents (`{src_zip_name}` — 9 plain-text lowercase files; no .pkg or .toc)
+Attached Archive Contents (`{src_zip_name}` — 11 lowercase files; no .pkg, .toc, or .plugin)
 -----------------------------------------------------------------------------------------------
 - paneldml.ado, paneldml.sthlp
 - paneldml_ensure_plugin.ado
 - paneldml_sens.ado, paneldml_sens.sthlp
 - paneldml_diag.ado, paneldml_diag.sthlp
 - paneldml_cate.ado, paneldml_cate.sthlp
+- paneldml_sample.dta (ancillary 50-firm x 12-year labeled sample panel)
+- paneldml_example.do (runnable examples via `webuse grunfeld`, `webuse abdata`, and `paneldml_sample.dta`)
 
 Compiled Stata SPI Plugins (GitHub Release `{tag}`, SHA256-verified)
 ----------------------------------------------------------------------

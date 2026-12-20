@@ -37,3 +37,5 @@ f paneldml_diag.ado
 f paneldml_diag.sthlp
 f paneldml_cate.ado
 f paneldml_cate.sthlp
+f paneldml_sample.dta
+f paneldml_example.do

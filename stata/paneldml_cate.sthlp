@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.2.0  20dec2026}{...}
+{* *! version 0.1.0  20dec2026}{...}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
@@ -35,6 +35,13 @@ counterfactual policy trees ({opt policy_tree}) after {cmd:paneldml}.
 {synopt:{cmd:r(se)}}clustered standard error of policy value ({opt policy_tree}){p_end}
 {synopt:{cmd:r(gain)}}welfare gain over always-treat ({opt policy_tree}){p_end}
 {synopt:{cmd:r(share)}}treated share under optimal tree ({opt policy_tree}){p_end}
+
+{title:Examples}
+
+{phang2}{cmd:. webuse grunfeld, clear}{p_end}
+{phang2}{cmd:. paneldml plpr invest mvalue (kstock), absorb(company year) id(company year) kfolds(4) seed(42)}{p_end}
+{phang2}{cmd:. paneldml_cate blp kstock}{p_end}
+{phang2}{cmd:. paneldml_cate gates kstock, ngroups(4) gengroup(g4)}{p_end}
 
 {title:See also}
 

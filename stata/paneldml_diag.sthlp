@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.2.0  20dec2026}{...}
+{* *! version 0.1.0  20dec2026}{...}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
@@ -26,6 +26,12 @@ serial correlation, and Pesaran's Cross-Sectional Dependence (CD) test statistic
 {synopt:{cmd:r(r2_d)}}out-of-fold treatment nuisance R^2{p_end}
 {synopt:{cmd:r(ar1_eps)}}residual AR(1) autocorrelation coefficient{p_end}
 {synopt:{cmd:r(cd_eps)}}Pesaran CD test statistic{p_end}
+
+{title:Examples}
+
+{phang2}{cmd:. webuse grunfeld, clear}{p_end}
+{phang2}{cmd:. paneldml plpr invest mvalue (kstock), absorb(company year) id(company year) kfolds(4) seed(42)}{p_end}
+{phang2}{cmd:. paneldml_diag}{p_end}
 
 {title:See also}
 
