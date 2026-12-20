@@ -1,7 +1,7 @@
 // crates/paneldml-r/src/lib.rs
 mod cate;
 
-use crate::cate::{estimate_gates_r, estimate_moderator_blp_r};
+use crate::cate::*;
 use extendr_api::prelude::*;
 use faer::mat::from_raw_parts;
 use faer::{Mat, MatRef};
@@ -774,12 +774,15 @@ pub fn fit_plpiv_r(
         ..Default::default()
     };
 
-    let res = if l_y.is_thread_safe() && l_d.is_thread_safe() && l_z.is_thread_safe() {
-        fit_plpiv_parallel(&panel, z_ref, &l_y, &l_d, &l_z, &cl_slices, &cfg)
-    } else {
-        fit_plpiv_sequential(&panel, z_ref, &l_y, &l_d, &l_z, &cl_slices, &cfg)
-    }
-    .map_err(|e| Error::Other(e.to_string()))?;
+    let res =
+        if let (HybridRLearner::Rust(ry), HybridRLearner::Rust(rd), HybridRLearner::Rust(rz)) =
+            (&l_y, &l_d, &l_z)
+        {
+            fit_plpiv_parallel(&panel, z_ref, ry, rd, rz, &cl_slices, &cfg)
+        } else {
+            fit_plpiv_sequential(&panel, z_ref, &l_y, &l_d, &l_z, &cl_slices, &cfg)
+        }
+        .map_err(|e| Error::Other(e.to_string()))?;
 
     Ok(list!(
         theta = res.theta,
@@ -876,12 +879,15 @@ pub fn fit_irm_r(
         ..Default::default()
     };
 
-    let res = if l_g0.is_thread_safe() && l_g1.is_thread_safe() && l_m.is_thread_safe() {
-        fit_irm_parallel(&panel, &l_g0, &l_g1, &l_m, &cfg)
-    } else {
-        fit_irm_sequential(&panel, &l_g0, &l_g1, &l_m, &cfg)
-    }
-    .map_err(|e| Error::Other(e.to_string()))?;
+    let res =
+        if let (HybridRLearner::Rust(rg0), HybridRLearner::Rust(rg1), HybridRLearner::Rust(rm)) =
+            (&l_g0, &l_g1, &l_m)
+        {
+            fit_irm_parallel(&panel, rg0, rg1, rm, &cfg)
+        } else {
+            fit_irm_sequential(&panel, &l_g0, &l_g1, &l_m, &cfg)
+        }
+        .map_err(|e| Error::Other(e.to_string()))?;
 
     Ok(list!(
         theta = res.theta,
@@ -965,8 +971,8 @@ pub fn fit_staggered_did_r(
         ..Default::default()
     };
 
-    let res = if l_m.is_thread_safe() && l_p.is_thread_safe() {
-        fit_staggered_did_parallel(&panel, g_u32, &l_m, &l_p, &cfg)
+    let res = if let (HybridRLearner::Rust(rm), HybridRLearner::Rust(rp)) = (&l_m, &l_p) {
+        fit_staggered_did_parallel(&panel, g_u32, rm, rp, &cfg)
     } else {
         fit_staggered_did_sequential(&panel, g_u32, &l_m, &l_p, &cfg)
     }
@@ -1273,12 +1279,15 @@ pub fn fit_abdml_r(
         ..Default::default()
     };
 
-    let res = if ly.is_thread_safe() && ld.is_thread_safe() && lz.is_thread_safe() {
-        fit_abdml_parallel(&panel, &ly, &ld, &lz, &cfg)
-    } else {
-        fit_abdml_sequential(&panel, &ly, &ld, &lz, &cfg)
-    }
-    .map_err(|e| Error::Other(e.to_string()))?;
+    let res =
+        if let (HybridRLearner::Rust(ry), HybridRLearner::Rust(rd), HybridRLearner::Rust(rz)) =
+            (&ly, &ld, &lz)
+        {
+            fit_abdml_parallel(&panel, ry, rd, rz, &cfg)
+        } else {
+            fit_abdml_sequential(&panel, &ly, &ld, &lz, &cfg)
+        }
+        .map_err(|e| Error::Other(e.to_string()))?;
 
     Ok(list!(
         theta = res.theta,
@@ -1344,8 +1353,8 @@ pub fn fit_ppml_r(
         seed,
         ..Default::default()
     };
-    let res = if ly.is_thread_safe() && ld.is_thread_safe() {
-        fit_ppml_parallel(&panel, &ly, &ld, &cfg)
+    let res = if let (HybridRLearner::Rust(ry), HybridRLearner::Rust(rd)) = (&ly, &ld) {
+        fit_ppml_parallel(&panel, ry, rd, &cfg)
     } else {
         fit_ppml_sequential(&panel, &ly, &ld, &cfg)
     }
@@ -1421,12 +1430,15 @@ pub fn fit_ipcw_r(
         seed,
         ..Default::default()
     };
-    let res = if ly.is_thread_safe() && ld.is_thread_safe() && ls.is_thread_safe() {
-        fit_ipcw_parallel(&panel, &obs_u8, &ly, &ld, &ls, &cfg)
-    } else {
-        fit_ipcw_sequential(&panel, &obs_u8, &ly, &ld, &ls, &cfg)
-    }
-    .map_err(|e| Error::Other(e.to_string()))?;
+    let res =
+        if let (HybridRLearner::Rust(ry), HybridRLearner::Rust(rd), HybridRLearner::Rust(rs_)) =
+            (&ly, &ld, &ls)
+        {
+            fit_ipcw_parallel(&panel, &obs_u8, ry, rd, rs_, &cfg)
+        } else {
+            fit_ipcw_sequential(&panel, &obs_u8, &ly, &ld, &ls, &cfg)
+        }
+        .map_err(|e| Error::Other(e.to_string()))?;
 
     Ok(list!(
         theta = res.theta,
