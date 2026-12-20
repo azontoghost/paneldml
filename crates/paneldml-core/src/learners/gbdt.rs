@@ -32,7 +32,7 @@ impl Default for GbdtConfig {
 }
 
 /// Pure-Rust, thread-safe Histogram Gradient Boosted Decision Trees nuisance learner.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct GbdtLearner {
     pub cfg: GbdtConfig,
 }
@@ -85,12 +85,6 @@ impl GbdtLearner {
     }
 }
 
-impl Default for GbdtLearner {
-    fn default() -> Self {
-        Self { cfg: GbdtConfig::default() }
-    }
-}
-
 enum TreeNode {
     Leaf(f64),
     Split {
@@ -108,7 +102,13 @@ impl TreeNode {
         loop {
             match node {
                 TreeNode::Leaf(v) => return *v,
-                TreeNode::Split { feature, bin_thresh, left, right, .. } => {
+                TreeNode::Split {
+                    feature,
+                    bin_thresh,
+                    left,
+                    right,
+                    ..
+                } => {
                     let b = bins_col_major[*feature * n_rows + row];
                     node = if b <= *bin_thresh { left } else { right };
                 }
@@ -121,8 +121,18 @@ impl TreeNode {
         loop {
             match node {
                 TreeNode::Leaf(v) => return *v,
-                TreeNode::Split { feature, val_thresh, left, right, .. } => {
-                    node = if x[(row, *feature)] <= *val_thresh { left } else { right };
+                TreeNode::Split {
+                    feature,
+                    val_thresh,
+                    left,
+                    right,
+                    ..
+                } => {
+                    node = if x[(row, *feature)] <= *val_thresh {
+                        left
+                    } else {
+                        right
+                    };
                 }
             }
         }
@@ -145,7 +155,10 @@ impl NuisanceLearner for GbdtLearner {
         let n_te = x_test.nrows();
 
         if n_tr < 2 {
-            return Err(CoreError::InsufficientSamples { actual: n_tr, min_required: 2 });
+            return Err(CoreError::InsufficientSamples {
+                actual: n_tr,
+                min_required: 2,
+            });
         }
         if y_train.len() != n_tr {
             return Err(CoreError::DimensionMismatch {
@@ -222,8 +235,9 @@ impl NuisanceLearner for GbdtLearner {
             }
 
             let mut node_indices = if sub_n < n_tr {
-                let mut rng =
-                    ChaCha8Rng::seed_from_u64(self.cfg.seed ^ (t as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                let mut rng = ChaCha8Rng::seed_from_u64(
+                    self.cfg.seed ^ (t as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+                );
                 let mut pool = all_idx.clone();
                 for k in 0..sub_n {
                     let swap_idx = rng.gen_range(k..n_tr);
@@ -425,8 +439,12 @@ mod tests {
 
         let mut p1 = vec![0.0_f64; n_te];
         let mut p2 = vec![0.0_f64; n_te];
-        learner.fit_predict(x_tr.as_ref(), &y_tr, x_te.as_ref(), &mut p1).unwrap();
-        learner.fit_predict(x_tr.as_ref(), &y_tr, x_te.as_ref(), &mut p2).unwrap();
+        learner
+            .fit_predict(x_tr.as_ref(), &y_tr, x_te.as_ref(), &mut p1)
+            .unwrap();
+        learner
+            .fit_predict(x_tr.as_ref(), &y_tr, x_te.as_ref(), &mut p2)
+            .unwrap();
 
         for i in 0..n_te {
             assert_eq!(p1[i].to_bits(), p2[i].to_bits());

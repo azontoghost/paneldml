@@ -1,9 +1,7 @@
 // crates/paneldml-core/src/estimators/cate.rs
 use crate::learners::{CoreError, NuisanceLearner};
 use crate::resampling::{generate_folds, PanelFold, ResamplingError, ResamplingStrategy};
-use crate::vce::bootstrap::{
-    wild_cluster_bootstrap, BootstrapError, WildBootstrapConfig,
-};
+use crate::vce::bootstrap::{wild_cluster_bootstrap, BootstrapError, WildBootstrapConfig};
 use crate::vce::cluster::{compute_cgm_vce, CgmConfig, CgmVceResult, VceError};
 use faer::{linalg::solvers::SpSolver, Mat, MatRef};
 use rand::{Rng, SeedableRng};
@@ -16,7 +14,11 @@ pub enum CateError {
     #[error("CATE requires at least 4 observations, got {actual}")]
     TooFewObservations { actual: usize },
     #[error("input length mismatch ({field}): expected {expected}, got {actual}")]
-    LengthMismatch { field: &'static str, expected: usize, actual: usize },
+    LengthMismatch {
+        field: &'static str,
+        expected: usize,
+        actual: usize,
+    },
     #[error("non-finite value encountered in '{field}'")]
     NonFiniteInput { field: &'static str },
     #[error("n_groups must be at least 2 and at most {n_obs}, got {requested}")]
@@ -37,7 +39,10 @@ pub enum CateError {
 #[derive(Debug, Clone, Copy)]
 pub enum CateSignal<'a> {
     DoublyRobust(&'a [f64]),
-    RobinsonResiduals { y_tilde: &'a [f64], d_tilde: &'a [f64] },
+    RobinsonResiduals {
+        y_tilde: &'a [f64],
+        d_tilde: &'a [f64],
+    },
 }
 
 impl<'a> CateSignal<'a> {
@@ -192,7 +197,9 @@ pub fn estimate_moderator_blp(
     for j in 0..p_mod {
         for i in 0..n {
             if !moderators[(i, j)].is_finite() {
-                return Err(CateError::NonFiniteInput { field: "moderators" });
+                return Err(CateError::NonFiniteInput {
+                    field: "moderators",
+                });
             }
         }
     }
@@ -283,11 +290,16 @@ pub fn estimate_gates_from_proxy(
         });
     }
     if proxy_scores.iter().any(|v| !v.is_finite()) {
-        return Err(CateError::NonFiniteInput { field: "proxy_scores" });
+        return Err(CateError::NonFiniteInput {
+            field: "proxy_scores",
+        });
     }
     let g_count = cfg.n_groups;
     if g_count < 2 || g_count > n {
-        return Err(CateError::InvalidGroupCount { requested: g_count, n_obs: n });
+        return Err(CateError::InvalidGroupCount {
+            requested: g_count,
+            n_obs: n,
+        });
     }
 
     // Sort observations by proxy score with neutral deterministic ChaCha8 tie-breaking.
@@ -385,7 +397,13 @@ pub fn estimate_gates_from_proxy(
                     het_p,
                 )
             }
-            Err(_) => (g_fit.coef.iter().sum::<f64>() / (g_count as f64), 0.0, 0.0, 0.0, 1.0),
+            Err(_) => (
+                g_fit.coef.iter().sum::<f64>() / (g_count as f64),
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+            ),
         };
 
     Ok(GatesResult {
@@ -491,7 +509,9 @@ fn validate_gates_feature_inputs(
     for j in 0..x_features.ncols() {
         for i in 0..n {
             if !x_features[(i, j)].is_finite() {
-                return Err(CateError::NonFiniteInput { field: "x_features" });
+                return Err(CateError::NonFiniteInput {
+                    field: "x_features",
+                });
             }
         }
     }
@@ -772,7 +792,10 @@ mod tests {
         }
 
         let blp_cfg = CateBlpConfig {
-            bootstrap: WildBootstrapConfig { n_boot: 300, ..Default::default() },
+            bootstrap: WildBootstrapConfig {
+                n_boot: 300,
+                ..Default::default()
+            },
             ..Default::default()
         };
 
@@ -789,7 +812,10 @@ mod tests {
         assert!(dr_blp.joint_het_p < 0.01);
 
         let rob_blp = estimate_moderator_blp(
-            CateSignal::RobinsonResiduals { y_tilde: &y_tilde, d_tilde: &d_tilde },
+            CateSignal::RobinsonResiduals {
+                y_tilde: &y_tilde,
+                d_tilde: &d_tilde,
+            },
             mods.as_ref(),
             &[&u],
             &blp_cfg,
@@ -803,12 +829,18 @@ mod tests {
         let gates_cfg = CateGatesConfig {
             n_groups: 4,
             resampling: ResamplingStrategy::UnitKFold { k_unit: 4 },
-            bootstrap: WildBootstrapConfig { n_boot: 300, ..Default::default() },
+            bootstrap: WildBootstrapConfig {
+                n_boot: 300,
+                ..Default::default()
+            },
             ..Default::default()
         };
         let learner = RidgeLearner::new(1e-2).unwrap();
         let par_gates = estimate_gates_parallel(
-            CateSignal::RobinsonResiduals { y_tilde: &y_tilde, d_tilde: &d_tilde },
+            CateSignal::RobinsonResiduals {
+                y_tilde: &y_tilde,
+                d_tilde: &d_tilde,
+            },
             mods.as_ref(),
             &u,
             &t,
@@ -818,7 +850,10 @@ mod tests {
         )
         .unwrap();
         let seq_gates = estimate_gates_sequential(
-            CateSignal::RobinsonResiduals { y_tilde: &y_tilde, d_tilde: &d_tilde },
+            CateSignal::RobinsonResiduals {
+                y_tilde: &y_tilde,
+                d_tilde: &d_tilde,
+            },
             mods.as_ref(),
             &u,
             &t,

@@ -95,7 +95,15 @@ where
     let fod_view = owned_fod.as_view();
     let plpiv_cfg = make_abdml_plpiv_cfg(cfg);
     let cluster_refs: Vec<&[u32]> = owned_fod.clusters.iter().map(|c| c.as_slice()).collect();
-    let res = fit_plpiv_sequential(&fod_view, z_fod.as_ref(), ml_y, ml_d, ml_z, &cluster_refs, &plpiv_cfg)?;
+    let res = fit_plpiv_sequential(
+        &fod_view,
+        z_fod.as_ref(),
+        ml_y,
+        ml_d,
+        ml_z,
+        &cluster_refs,
+        &plpiv_cfg,
+    )?;
     Ok(assemble_abdml_result(res, active_indices))
 }
 
@@ -120,14 +128,28 @@ where
     let fod_view = owned_fod.as_view();
     let plpiv_cfg = make_abdml_plpiv_cfg(cfg);
     let cluster_refs: Vec<&[u32]> = owned_fod.clusters.iter().map(|c| c.as_slice()).collect();
-    let res = fit_plpiv_parallel(&fod_view, z_fod.as_ref(), ml_y, ml_d, ml_z, &cluster_refs, &plpiv_cfg)?;
+    let res = fit_plpiv_parallel(
+        &fod_view,
+        z_fod.as_ref(),
+        ml_y,
+        ml_d,
+        ml_z,
+        &cluster_refs,
+        &plpiv_cfg,
+    )?;
     Ok(assemble_abdml_result(res, active_indices))
 }
 
 fn make_abdml_plpiv_cfg(cfg: &AbDmlConfig) -> PlpivConfig {
     PlpivConfig {
-        fe_strategy: if cfg.absorb_time_fe { FeStrategy::Within } else { FeStrategy::None },
-        resampling: ResamplingStrategy::UnitKFold { k_unit: cfg.k_unit_folds.max(2) },
+        fe_strategy: if cfg.absorb_time_fe {
+            FeStrategy::Within
+        } else {
+            FeStrategy::None
+        },
+        resampling: ResamplingStrategy::UnitKFold {
+            k_unit: cfg.k_unit_folds.max(2),
+        },
         vce: cfg.vce.clone(),
         n_reps: cfg.n_reps.max(1),
         null_theta: cfg.null_theta,
@@ -171,7 +193,10 @@ fn build_fod_panel(
 
     let mut by_unit: HashMap<u32, Vec<(u32, usize)>> = HashMap::new();
     for i in 0..n {
-        by_unit.entry(panel.unit_id[i]).or_default().push((panel.time_id[i], i));
+        by_unit
+            .entry(panel.unit_id[i])
+            .or_default()
+            .push((panel.time_id[i], i));
     }
 
     let mut unit_keys: Vec<u32> = by_unit.keys().copied().collect();
@@ -265,7 +290,11 @@ fn build_fod_panel(
         }
     }
 
-    let fe_groups = if cfg.absorb_time_fe { vec![t_out.clone()] } else { Vec::new() };
+    let fe_groups = if cfg.absorb_time_fe {
+        vec![t_out.clone()]
+    } else {
+        Vec::new()
+    };
     let owned = OwnedPanel {
         y: y_fod,
         d: d_fod,
@@ -281,7 +310,11 @@ fn build_fod_panel(
 }
 
 #[allow(dead_code)]
-fn _assert_parallel_bound<LY: NuisanceLearner + Sync, LD: NuisanceLearner + Sync, LZ: NuisanceLearner + Sync>(
+fn _assert_parallel_bound<
+    LY: NuisanceLearner + Sync,
+    LD: NuisanceLearner + Sync,
+    LZ: NuisanceLearner + Sync,
+>(
     view: &PanelView<'_>,
     z: faer::MatRef<'_, f64>,
     ly: &LY,
@@ -330,7 +363,11 @@ mod tests {
                 }
 
                 // Predetermined treatment feedback from eps_{i,t-1} and persistence in D
-                let di = 0.65 * prev_d + 0.70 * prev_eps + 0.5 * x[(row, 0)] + 0.4 * alpha + rng.gen_range(-0.6..0.6);
+                let di = 0.65 * prev_d
+                    + 0.70 * prev_eps
+                    + 0.5 * x[(row, 0)]
+                    + 0.4 * alpha
+                    + rng.gen_range(-0.6..0.6);
                 let eps = rng.gen_range(-0.7..0.7);
                 let yi = theta_true * di + 0.8 * x[(row, 0)] - 0.4 * x[(row, 1)] + alpha + eps;
 

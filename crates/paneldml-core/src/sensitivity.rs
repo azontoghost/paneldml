@@ -6,7 +6,11 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum SensitivityError {
     #[error("input length mismatch ({field}): expected {expected}, got {actual}")]
-    LengthMismatch { field: &'static str, expected: usize, actual: usize },
+    LengthMismatch {
+        field: &'static str,
+        expected: usize,
+        actual: usize,
+    },
     #[error("OVB sensitivity requires at least 4 observations, got {actual}")]
     TooFewObservations { actual: usize },
     #[error("non-finite value encountered in '{field}' at row {row}")]
@@ -116,16 +120,8 @@ pub fn compute_ovb_sensitivity(
     )?;
 
     let rv = robustness_value(theta_short, s_hat, cfg.theta_null);
-    let rv_alpha = solve_rv_alpha_bisection(
-        theta_short,
-        s_hat,
-        &phi_theta,
-        &psi_s2,
-        clusters,
-        cfg,
-        z,
-        n,
-    )?;
+    let rv_alpha =
+        solve_rv_alpha_bisection(theta_short, s_hat, &phi_theta, &psi_s2, clusters, cfg, z, n)?;
 
     Ok(SensitivityResult {
         theta_short,
@@ -179,14 +175,21 @@ pub fn benchmark_from_restricted_residuals(
         });
     }
     if !mult_y.is_finite() || mult_y < 0.0 {
-        return Err(SensitivityError::InvalidMultiplier { param: "mult_y", value: mult_y });
+        return Err(SensitivityError::InvalidMultiplier {
+            param: "mult_y",
+            value: mult_y,
+        });
     }
     if !mult_d.is_finite() || mult_d < 0.0 {
-        return Err(SensitivityError::InvalidMultiplier { param: "mult_d", value: mult_d });
+        return Err(SensitivityError::InvalidMultiplier {
+            param: "mult_d",
+            value: mult_d,
+        });
     }
 
     let (_, _, sigma2_full, _, _) = validate_and_fit_short(y_tilde_full, d_tilde_full, base_cfg)?;
-    let (_, d2_rest, sigma2_rest, _, _) = validate_and_fit_short(y_tilde_rest, d_tilde_rest, base_cfg)?;
+    let (_, d2_rest, sigma2_rest, _, _) =
+        validate_and_fit_short(y_tilde_rest, d_tilde_rest, base_cfg)?;
     let d2_full = d_tilde_full.iter().map(|&d| d * d).sum::<f64>() / (n as f64);
 
     let bench_r2_y = (1.0 - sigma2_full / sigma2_rest.max(1e-12)).clamp(0.0, 0.99);
@@ -227,12 +230,18 @@ pub fn sensitivity_contour_grid(
 
     let mut out = Vec::with_capacity(grid_y.len() * grid_d.len());
     for &ry in grid_y {
-        if !ry.is_finite() || ry < 0.0 || ry >= 1.0 {
-            return Err(SensitivityError::InvalidR2 { param: "grid_y", value: ry });
+        if !ry.is_finite() || !(0.0..1.0).contains(&ry) {
+            return Err(SensitivityError::InvalidR2 {
+                param: "grid_y",
+                value: ry,
+            });
         }
         for &rd in grid_d {
-            if !rd.is_finite() || rd < 0.0 || rd >= 1.0 {
-                return Err(SensitivityError::InvalidR2 { param: "grid_d", value: rd });
+            if !rd.is_finite() || !(0.0..1.0).contains(&rd) {
+                return Err(SensitivityError::InvalidR2 {
+                    param: "grid_d",
+                    value: rd,
+                });
             }
             let eval = evaluate_bounds_at_r2(
                 theta_short,
@@ -288,10 +297,16 @@ fn validate_and_fit_short(
         return Err(SensitivityError::TooFewObservations { actual: n });
     }
     if !cfg.r2_y.is_finite() || cfg.r2_y < 0.0 || cfg.r2_y >= 1.0 {
-        return Err(SensitivityError::InvalidR2 { param: "r2_y", value: cfg.r2_y });
+        return Err(SensitivityError::InvalidR2 {
+            param: "r2_y",
+            value: cfg.r2_y,
+        });
     }
     if !cfg.r2_d.is_finite() || cfg.r2_d < 0.0 || cfg.r2_d >= 1.0 {
-        return Err(SensitivityError::InvalidR2 { param: "r2_d", value: cfg.r2_d });
+        return Err(SensitivityError::InvalidR2 {
+            param: "r2_d",
+            value: cfg.r2_d,
+        });
     }
     if !cfg.alpha.is_finite() || cfg.alpha <= 0.0 || cfg.alpha >= 1.0 {
         return Err(SensitivityError::InvalidAlpha(cfg.alpha));
@@ -303,10 +318,16 @@ fn validate_and_fit_short(
         let yi = y_tilde[i];
         let di = d_tilde[i];
         if !yi.is_finite() {
-            return Err(SensitivityError::NonFiniteValue { field: "y_tilde", row: i });
+            return Err(SensitivityError::NonFiniteValue {
+                field: "y_tilde",
+                row: i,
+            });
         }
         if !di.is_finite() {
-            return Err(SensitivityError::NonFiniteValue { field: "d_tilde", row: i });
+            return Err(SensitivityError::NonFiniteValue {
+                field: "d_tilde",
+                row: i,
+            });
         }
         d2_sum += di * di;
         yd_sum += yi * di;
@@ -366,7 +387,11 @@ fn evaluate_bounds_at_r2(
     let bound_lower = theta_short - max_bias;
     let bound_upper = theta_short + max_bias;
 
-    let scale_adj = if s_hat > 1e-12 { 0.5 * (rho / s_hat) } else { 0.0 };
+    let scale_adj = if s_hat > 1e-12 {
+        0.5 * (rho / s_hat)
+    } else {
+        0.0
+    };
     let mut scores = Mat::<f64>::zeros(n, 3);
     for i in 0..n {
         let adj = scale_adj * psi_s2[i];
@@ -533,7 +558,11 @@ mod tests {
             unit.push((i / 10) as u32);
         }
 
-        let cfg0 = SensitivityConfig { r2_y: 0.0, r2_d: 0.0, ..Default::default() };
+        let cfg0 = SensitivityConfig {
+            r2_y: 0.0,
+            r2_d: 0.0,
+            ..Default::default()
+        };
         let res0 = compute_ovb_sensitivity(&y_tilde, &d_tilde, &[&unit], &cfg0).unwrap();
         assert!(res0.max_bias.abs() < 1e-15);
         assert!((res0.bound_lower - res0.theta_short).abs() < 1e-14);

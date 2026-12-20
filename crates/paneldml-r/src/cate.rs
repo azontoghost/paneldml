@@ -6,8 +6,8 @@ use crate::{
 use extendr_api::prelude::*;
 use faer::MatRef;
 use paneldml_core::estimators::cate::{
-    estimate_gates_parallel, estimate_gates_sequential, estimate_moderator_blp,
-    CateGatesConfig, CateSignal, GatesResult, ModeratorBlpConfig, ModeratorBlpResult,
+    estimate_gates_parallel, estimate_gates_sequential, estimate_moderator_blp, CateGatesConfig,
+    CateSignal, GatesResult, ModeratorBlpConfig, ModeratorBlpResult,
 };
 use paneldml_core::learners::{CoreError, ElasticNetConfig, ElasticNetLearner, NuisanceLearner};
 use paneldml_core::vce::bootstrap::WildBootstrapConfig;
@@ -18,7 +18,9 @@ struct RCateLearnerBridge {
 }
 
 impl NuisanceLearner for RCateLearnerBridge {
-    fn is_thread_safe(&self) -> bool { false } // R interpreter is strictly single-threaded
+    fn is_thread_safe(&self) -> bool {
+        false
+    } // R interpreter is strictly single-threaded
 
     fn fit_predict(
         &self,
@@ -30,12 +32,17 @@ impl NuisanceLearner for RCateLearnerBridge {
         let x_tr = matref_to_rmatrix(x_train);
         let x_te = matref_to_rmatrix(x_test);
         let y_tr = Doubles::from_values(y_train.iter().copied());
-        let robj = self.r_fn.call(pairlist!(x_tr, y_tr, x_te))
+        let robj = self
+            .r_fn
+            .call(pairlist!(x_tr, y_tr, x_te))
             .map_err(|e| CoreError::HostCallback(e.to_string()))?;
-        let preds = robj.as_real_slice()
-            .ok_or_else(|| CoreError::HostCallback("R CATE learner must return numeric double vector".into()))?;
+        let preds = robj.as_real_slice().ok_or_else(|| {
+            CoreError::HostCallback("R CATE learner must return numeric double vector".into())
+        })?;
         if preds.len() != out_pred.len() {
-            return Err(CoreError::HostCallback("R CATE learner prediction length mismatch".into()));
+            return Err(CoreError::HostCallback(
+                "R CATE learner prediction length mismatch".into(),
+            ));
         }
         out_pred.copy_from_slice(preds);
         Ok(())
@@ -56,7 +63,10 @@ pub fn estimate_moderator_blp_r(
     seed: f64,
 ) -> Result<List> {
     let mod_ref = rmatrix_as_matref(&moderators);
-    let sec_opt = match secondary { NotNull(s) => Some(s), Null => None };
+    let sec_opt = match secondary {
+        NotNull(s) => Some(s),
+        Null => None,
+    };
     let signal = build_cate_signal(signal_kind, primary, sec_opt)?;
     let cl_refs = extract_u32_id_list(&clusters)?;
 
@@ -100,7 +110,10 @@ pub fn estimate_gates_r(
     let u_ids = checked_i32_to_u32_slice(unit_id, "unit_id")?;
     let t_ids = checked_i32_to_u32_slice(time_id, "time_id")?;
     let cl_refs = extract_u32_id_list(&clusters)?;
-    let sec_opt = match secondary { NotNull(s) => Some(s), Null => None };
+    let sec_opt = match secondary {
+        NotNull(s) => Some(s),
+        Null => None,
+    };
     let signal = build_cate_signal(signal_kind, primary, sec_opt)?;
     let resamp = parse_resampling_r(resampling, n_folds as usize, n_folds as usize, 0)?;
     let cfg = CateGatesConfig {
@@ -122,11 +135,13 @@ pub fn estimate_gates_r(
             estimate_gates_sequential(signal, x_ref, u_ids, t_ids, &cl_refs, &bridge, &cfg)
         }
         _ => {
-            let learner = ElasticNetLearner::new(ElasticNetConfig::from_kind(learner_kind, seed as u64))
-                .map_err(|e| Error::Other(e.to_string()))?;
+            let learner =
+                ElasticNetLearner::new(ElasticNetConfig::from_kind(learner_kind, seed as u64))
+                    .map_err(|e| Error::Other(e.to_string()))?;
             estimate_gates_parallel(signal, x_ref, u_ids, t_ids, &cl_refs, &learner, &cfg)
         }
-    }.map_err(|e| Error::Other(e.to_string()))?;
+    }
+    .map_err(|e| Error::Other(e.to_string()))?;
     Ok(gates_result_to_r_list(res))
 }
 
@@ -141,7 +156,10 @@ fn build_cate_signal<'a>(
             let d_tilde = secondary.ok_or_else(|| {
                 Error::Other("Robinson CATE signal requires secondary (d_tilde) vector.".into())
             })?;
-            Ok(CateSignal::RobinsonResiduals { y_tilde: primary, d_tilde })
+            Ok(CateSignal::RobinsonResiduals {
+                y_tilde: primary,
+                d_tilde,
+            })
         }
         other => Err(Error::Other(format!(
             "Unknown CATE signal_kind '{other}'; expected 'doubly_robust' or 'robinson'."
@@ -169,7 +187,11 @@ fn blp_result_to_r_list(res: ModeratorBlpResult) -> List {
 
 fn gates_result_to_r_list(res: GatesResult) -> List {
     let group_n_i32: Vec<i32> = res.group_n.into_iter().map(|v| v as i32).collect();
-    let group_assign_i32: Vec<i32> = res.group_assignments.into_iter().map(|v| v as i32).collect();
+    let group_assign_i32: Vec<i32> = res
+        .group_assignments
+        .into_iter()
+        .map(|v| v as i32)
+        .collect();
     list!(
         group_gamma = res.group_gamma,
         group_se = res.group_se,

@@ -19,7 +19,11 @@ pub enum LpDmlError {
     #[error("panel data validation failed: {0}")]
     Data(#[from] DataError),
     #[error("PLPR estimation failed at horizon {horizon}: {source}")]
-    HorizonPlpr { horizon: usize, #[source] source: PlprError },
+    HorizonPlpr {
+        horizon: usize,
+        #[source]
+        source: PlprError,
+    },
     #[error("horizon {horizon} has only {actual} aligned panel observations; need at least 4")]
     InsufficientHorizonObs { horizon: usize, actual: usize },
     #[error("joint multi-horizon CGM VCE failed: {0}")]
@@ -31,18 +35,13 @@ pub enum LpDmlError {
 }
 
 /// Horizon outcome definition for Dynamic Local Projection DML.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LpOutcomeSpec {
     /// Cumulative long-difference: Delta_h Y_{it} = Y_{i,t+h} - Y_{i,t-1}.
+    #[default]
     LongDifference,
     /// Future level response: Y_{i,t+h}.
     Level,
-}
-
-impl Default for LpOutcomeSpec {
-    fn default() -> Self {
-        Self::LongDifference
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -128,8 +127,10 @@ where
         .map(|sub| {
             let h_cfg = horizon_plpr_config(cfg, sub.horizon);
             let view = sub.owned.as_view();
-            fit_plpr_parallel(&view, ml_y, ml_d, &h_cfg)
-                .map_err(|source| LpDmlError::HorizonPlpr { horizon: sub.horizon, source })
+            fit_plpr_parallel(&view, ml_y, ml_d, &h_cfg).map_err(|source| LpDmlError::HorizonPlpr {
+                horizon: sub.horizon,
+                source,
+            })
         })
         .collect();
 
@@ -154,8 +155,12 @@ where
     for sub in &subpanels {
         let h_cfg = horizon_plpr_config(cfg, sub.horizon);
         let view = sub.owned.as_view();
-        let res = fit_plpr_sequential(&view, ml_y, ml_d, &h_cfg)
-            .map_err(|source| LpDmlError::HorizonPlpr { horizon: sub.horizon, source })?;
+        let res = fit_plpr_sequential(&view, ml_y, ml_d, &h_cfg).map_err(|source| {
+            LpDmlError::HorizonPlpr {
+                horizon: sub.horizon,
+                source,
+            }
+        })?;
         plpr_results.push(res);
     }
 
@@ -166,18 +171,30 @@ where
 /// lead-outcome overlap across adjacent time blocks while deriving deterministic per-horizon seeds.
 fn horizon_plpr_config(cfg: &LpDmlConfig, horizon: usize) -> PlprConfig {
     let mut h_cfg = cfg.plpr.clone();
-    h_cfg.seed = cfg.plpr.seed.wrapping_add((horizon as u64).wrapping_mul(1_009));
+    h_cfg.seed = cfg
+        .plpr
+        .seed
+        .wrapping_add((horizon as u64).wrapping_mul(1_009));
 
     if cfg.auto_horizon_embargo {
         let min_emb = horizon + 1;
         h_cfg.resampling = match h_cfg.resampling {
             ResamplingStrategy::UnitKFold { k_unit } => ResamplingStrategy::UnitKFold { k_unit },
             ResamplingStrategy::BlockTimeKFold { k_time, embargo } => {
-                ResamplingStrategy::BlockTimeKFold { k_time, embargo: embargo.max(min_emb) }
+                ResamplingStrategy::BlockTimeKFold {
+                    k_time,
+                    embargo: embargo.max(min_emb),
+                }
             }
-            ResamplingStrategy::TwoWayKFold { k_unit, k_time, embargo } => {
-                ResamplingStrategy::TwoWayKFold { k_unit, k_time, embargo: embargo.max(min_emb) }
-            }
+            ResamplingStrategy::TwoWayKFold {
+                k_unit,
+                k_time,
+                embargo,
+            } => ResamplingStrategy::TwoWayKFold {
+                k_unit,
+                k_time,
+                embargo: embargo.max(min_emb),
+            },
         };
     }
 
@@ -237,7 +254,12 @@ fn build_all_horizon_subpanels(
         }
 
         let owned = panel.subset_rows(&active_indices, Some(&outcomes))?;
-        subpanels.push(HorizonSubpanel { horizon: h, owned, active_indices, outcomes });
+        subpanels.push(HorizonSubpanel {
+            horizon: h,
+            owned,
+            active_indices,
+            outcomes,
+        });
     }
 
     Ok(subpanels)
@@ -297,8 +319,12 @@ fn assemble_lpdml_result(
         neg_eye[(h, h)] = -1.0;
     }
     let eff_clusters = panel.effective_clusters();
-    let joint_vce =
-        compute_cgm_vce(scaled_scores.as_ref(), neg_eye.as_ref(), &eff_clusters, &cfg.plpr.vce)?;
+    let joint_vce = compute_cgm_vce(
+        scaled_scores.as_ref(),
+        neg_eye.as_ref(),
+        &eff_clusters,
+        &cfg.plpr.vce,
+    )?;
 
     // Rescale covariance rows/cols to match horizon-specific SEs (preserving split-uncertainty
     // variance adjustment under n_reps > 1 and exact horizon DOF while keeping cross-horizon correlations).
@@ -354,7 +380,11 @@ fn assemble_lpdml_result(
 fn closest_rep_index(reps: &[crate::estimators::plpr::RepResult], target: f64) -> usize {
     reps.iter()
         .enumerate()
-        .min_by(|(_, a), (_, b)| (a.theta - target).abs().total_cmp(&(b.theta - target).abs()))
+        .min_by(|(_, a), (_, b)| {
+            (a.theta - target)
+                .abs()
+                .total_cmp(&(b.theta - target).abs())
+        })
         .map_or(0, |(idx, _)| idx)
 }
 
@@ -367,12 +397,7 @@ mod tests {
     use rand::{Rng, SeedableRng};
     use rand_chacha::ChaCha8Rng;
 
-    fn make_dynamic_lp_panel(
-        n_u: usize,
-        n_t: usize,
-        true_irf: &[f64],
-        seed: u64,
-    ) -> OwnedPanel {
+    fn make_dynamic_lp_panel(n_u: usize, n_t: usize, true_irf: &[f64], seed: u64) -> OwnedPanel {
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let n = n_u * n_t;
         let p = 4usize;
@@ -421,7 +446,16 @@ mod tests {
 
         let fe_groups = vec![unit_id.clone(), time_id.clone()];
         let clusters = vec![unit_id.clone(), time_id.clone()];
-        OwnedPanel { y, d, x, z: None, unit_id, time_id, fe_groups, clusters }
+        OwnedPanel {
+            y,
+            d,
+            x,
+            z: None,
+            unit_id,
+            time_id,
+            fe_groups,
+            clusters,
+        }
     }
 
     #[test]
@@ -444,7 +478,11 @@ mod tests {
             outcome_spec: LpOutcomeSpec::LongDifference,
             plpr: PlprConfig {
                 fe_strategy: FeStrategy::Within,
-                resampling: ResamplingStrategy::TwoWayKFold { k_unit: 4, k_time: 2, embargo: 0 },
+                resampling: ResamplingStrategy::TwoWayKFold {
+                    k_unit: 4,
+                    k_time: 2,
+                    embargo: 0,
+                },
                 n_reps: 1,
                 seed: 42,
                 ..Default::default()
@@ -508,7 +546,11 @@ mod tests {
                 ..Default::default()
             },
             auto_horizon_embargo: true,
-            bootstrap: WildBootstrapConfig { n_boot: 300, seed: 99, ..Default::default() },
+            bootstrap: WildBootstrapConfig {
+                n_boot: 300,
+                seed: 99,
+                ..Default::default()
+            },
         };
 
         let r_par = fit_lpdml_parallel(&view, &learner, &learner, &cfg).unwrap();
@@ -519,8 +561,14 @@ mod tests {
             r_seq.bootstrap.crit_simultaneous.to_bits()
         );
         for h in 0..=2 {
-            assert_eq!(r_par.horizons[h].theta.to_bits(), r_seq.horizons[h].theta.to_bits());
-            assert_eq!(r_par.horizons[h].se.to_bits(), r_seq.horizons[h].se.to_bits());
+            assert_eq!(
+                r_par.horizons[h].theta.to_bits(),
+                r_seq.horizons[h].theta.to_bits()
+            );
+            assert_eq!(
+                r_par.horizons[h].se.to_bits(),
+                r_seq.horizons[h].se.to_bits()
+            );
             assert!((r_par.horizons[h].theta - true_irf[h]).abs() < 0.20);
         }
     }

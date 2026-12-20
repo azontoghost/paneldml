@@ -8,7 +8,11 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum DiagnosticsError {
     #[error("input length mismatch ({field}): expected {expected}, got {actual}")]
-    LengthMismatch { field: &'static str, expected: usize, actual: usize },
+    LengthMismatch {
+        field: &'static str,
+        expected: usize,
+        actual: usize,
+    },
     #[error("panel diagnostics require at least 4 observations, got {actual}")]
     TooFewObservations { actual: usize },
     #[error("non-finite value encountered in '{field}' at row {row}")]
@@ -98,7 +102,11 @@ pub fn run_panel_diagnostics(
         return Err(DiagnosticsError::TooFewObservations { actual: n });
     }
     if d.len() != n {
-        return Err(DiagnosticsError::LengthMismatch { field: "d", expected: n, actual: d.len() });
+        return Err(DiagnosticsError::LengthMismatch {
+            field: "d",
+            expected: n,
+            actual: d.len(),
+        });
     }
     if y_hat.len() != n {
         return Err(DiagnosticsError::LengthMismatch {
@@ -143,10 +151,16 @@ pub fn run_panel_diagnostics(
             return Err(DiagnosticsError::NonFiniteValue { field: "d", row: i });
         }
         if !y_hat[i].is_finite() {
-            return Err(DiagnosticsError::NonFiniteValue { field: "y_hat", row: i });
+            return Err(DiagnosticsError::NonFiniteValue {
+                field: "y_hat",
+                row: i,
+            });
         }
         if !d_hat[i].is_finite() {
-            return Err(DiagnosticsError::NonFiniteValue { field: "d_hat", row: i });
+            return Err(DiagnosticsError::NonFiniteValue {
+                field: "d_hat",
+                row: i,
+            });
         }
         let yt = y[i] - y_hat[i];
         let dt = d[i] - d_hat[i];
@@ -217,12 +231,7 @@ pub fn run_panel_diagnostics(
     })
 }
 
-fn audit_nuisance_fit(
-    y: &[f64],
-    d: &[f64],
-    y_tilde: &[f64],
-    d_tilde: &[f64],
-) -> NuisanceFitAudit {
+fn audit_nuisance_fit(y: &[f64], d: &[f64], y_tilde: &[f64], d_tilde: &[f64]) -> NuisanceFitAudit {
     let n_f = y.len() as f64;
     let y_mean = y.iter().sum::<f64>() / n_f;
     let d_mean = d.iter().sum::<f64>() / n_f;
@@ -232,13 +241,24 @@ fn audit_nuisance_fit(
     let rss_y: f64 = y_tilde.iter().map(|&v| v * v).sum();
     let rss_d: f64 = d_tilde.iter().map(|&v| v * v).sum();
 
-    let r2_y = if tss_y > 1e-15 { 1.0 - rss_y / tss_y } else { 0.0 };
-    let r2_d = if tss_d > 1e-15 { 1.0 - rss_d / tss_d } else { 0.0 };
+    let r2_y = if tss_y > 1e-15 {
+        1.0 - rss_y / tss_y
+    } else {
+        0.0
+    };
+    let r2_d = if tss_d > 1e-15 {
+        1.0 - rss_d / tss_d
+    } else {
+        0.0
+    };
     let rmse_y = (rss_y / n_f).sqrt();
     let rmse_d = (rss_d / n_f).sqrt();
     let remaining_d_variance_share = if tss_d > 1e-15 { rss_d / tss_d } else { 0.0 };
     let max_treatment_leverage = if rss_d > 1e-15 {
-        d_tilde.iter().map(|&v| (v * v) / rss_d).fold(0.0_f64, f64::max)
+        d_tilde
+            .iter()
+            .map(|&v| (v * v) / rss_d)
+            .fold(0.0_f64, f64::max)
     } else {
         0.0
     };
@@ -296,7 +316,10 @@ fn pearson_and_t(a: &[f64], b: &[f64]) -> (f64, f64) {
 pub fn test_within_unit_ar1(values: &[f64], unit_ids: &[u32], time_ids: &[u32]) -> Ar1Test {
     let mut by_unit: HashMap<u32, Vec<(u32, f64)>> = HashMap::new();
     for i in 0..values.len() {
-        by_unit.entry(unit_ids[i]).or_default().push((time_ids[i], values[i]));
+        by_unit
+            .entry(unit_ids[i])
+            .or_default()
+            .push((time_ids[i], values[i]));
     }
 
     let mut pairs_prev = Vec::new();
@@ -313,14 +336,26 @@ pub fn test_within_unit_ar1(values: &[f64], unit_ids: &[u32], time_ids: &[u32]) 
 
     let n_pairs = pairs_prev.len();
     if n_pairs < 3 {
-        return Ar1Test { ar1_coef: 0.0, t_stat: 0.0, n_pairs };
+        return Ar1Test {
+            ar1_coef: 0.0,
+            t_stat: 0.0,
+            n_pairs,
+        };
     }
 
     let s_xx: f64 = pairs_prev.iter().map(|&x| x * x).sum();
     if s_xx <= 1e-15 {
-        return Ar1Test { ar1_coef: 0.0, t_stat: 0.0, n_pairs };
+        return Ar1Test {
+            ar1_coef: 0.0,
+            t_stat: 0.0,
+            n_pairs,
+        };
     }
-    let s_xy: f64 = pairs_prev.iter().zip(&pairs_curr).map(|(&x, &y)| x * y).sum();
+    let s_xy: f64 = pairs_prev
+        .iter()
+        .zip(&pairs_curr)
+        .map(|(&x, &y)| x * y)
+        .sum();
     let rho = s_xy / s_xx;
 
     let sse: f64 = pairs_prev
@@ -335,7 +370,11 @@ pub fn test_within_unit_ar1(values: &[f64], unit_ids: &[u32], time_ids: &[u32]) 
     let se = (s2 / s_xx).sqrt();
     let t_stat = if se > 1e-15 { rho / se } else { 0.0 };
 
-    Ar1Test { ar1_coef: rho, t_stat, n_pairs }
+    Ar1Test {
+        ar1_coef: rho,
+        t_stat,
+        n_pairs,
+    }
 }
 
 /// Parallel Rayon Pesaran (2004, 2021) Cross-Sectional Dependence test:
@@ -348,10 +387,16 @@ pub fn test_pesaran_cd(
     min_overlap: usize,
     seed: u64,
 ) -> PesaranCdTest {
-    let unit_series = group_sorted_series_by_unit(residuals, unit_ids, time_ids, max_cd_units, seed);
+    let unit_series =
+        group_sorted_series_by_unit(residuals, unit_ids, time_ids, max_cd_units, seed);
     let m = unit_series.len();
     if m < 2 {
-        return PesaranCdTest { mean_pair_corr: 0.0, cd_stat: 0.0, p_value: 1.0, n_pairs: 0 };
+        return PesaranCdTest {
+            mean_pair_corr: 0.0,
+            cd_stat: 0.0,
+            p_value: 1.0,
+            n_pairs: 0,
+        };
     }
 
     let (sum_sqrt_t_rho, sum_rho, n_pairs) = (0..m)
@@ -372,13 +417,23 @@ pub fn test_pesaran_cd(
         .reduce(|| (0.0, 0.0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2));
 
     if n_pairs == 0 {
-        return PesaranCdTest { mean_pair_corr: 0.0, cd_stat: 0.0, p_value: 1.0, n_pairs: 0 };
+        return PesaranCdTest {
+            mean_pair_corr: 0.0,
+            cd_stat: 0.0,
+            p_value: 1.0,
+            n_pairs: 0,
+        };
     }
 
     let cd_stat = (1.0 / (n_pairs as f64).sqrt()) * sum_sqrt_t_rho;
     let p_value = two_sided_normal_p(cd_stat);
     let mean_pair_corr = sum_rho / (n_pairs as f64);
-    PesaranCdTest { mean_pair_corr, cd_stat, p_value, n_pairs }
+    PesaranCdTest {
+        mean_pair_corr,
+        cd_stat,
+        p_value,
+        n_pairs,
+    }
 }
 
 fn group_sorted_series_by_unit(
@@ -390,7 +445,10 @@ fn group_sorted_series_by_unit(
 ) -> Vec<Vec<(u32, f64)>> {
     let mut by_unit: BTreeMap<u32, Vec<(u32, f64)>> = BTreeMap::new();
     for i in 0..residuals.len() {
-        by_unit.entry(unit_ids[i]).or_default().push((time_ids[i], residuals[i]));
+        by_unit
+            .entry(unit_ids[i])
+            .or_default()
+            .push((time_ids[i], residuals[i]));
     }
 
     let mut all_units: Vec<(u32, Vec<(u32, f64)>)> = by_unit.into_iter().collect();

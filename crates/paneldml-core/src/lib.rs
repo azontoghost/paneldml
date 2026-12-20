@@ -1,5 +1,10 @@
 // crates/paneldml-core/src/lib.rs
 #![deny(unsafe_op_in_unsafe_fn)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::type_complexity,
+    clippy::too_many_arguments
+)]
 
 //! Pure-Rust econometric engine for Panel-Native Double/Debiased Machine Learning.
 //!
@@ -32,8 +37,8 @@ pub mod prelude {
     };
     pub use crate::estimators::cate::{
         estimate_gates_from_proxy, estimate_gates_parallel, estimate_gates_sequential,
-        estimate_moderator_blp, CateBlpConfig, CateError, CateGatesConfig, CateSignal,
-        GatesResult, ModeratorBlpResult,
+        estimate_moderator_blp, CateBlpConfig, CateError, CateGatesConfig, CateSignal, GatesResult,
+        ModeratorBlpResult,
     };
     pub use crate::estimators::ipcw::{
         fit_ipcw_parallel, fit_ipcw_sequential, IpcwConfig, IpcwError, IpcwResult,
@@ -56,8 +61,8 @@ pub mod prelude {
         fit_ppml_parallel, fit_ppml_sequential, PpmlConfig, PpmlError, PpmlResult,
     };
     pub use crate::estimators::staggered_did::{
-        fit_staggered_did_parallel, fit_staggered_did_sequential, ControlGroup,
-        StaggeredDidConfig, StaggeredDidError, StaggeredDidResult,
+        fit_staggered_did_parallel, fit_staggered_did_sequential, ControlGroup, StaggeredDidConfig,
+        StaggeredDidError, StaggeredDidResult,
     };
     pub use crate::fe::hdfe::{HdfeConfig, HdfeError, HdfeSolver};
     pub use crate::fe::ife::{

@@ -50,7 +50,9 @@ pub struct IpcwConfig {
 impl Default for IpcwConfig {
     fn default() -> Self {
         Self {
-            fe_strategy: FeStrategy::Cre { include_time_means: false },
+            fe_strategy: FeStrategy::Cre {
+                include_time_means: false,
+            },
             resampling: ResamplingStrategy::UnitKFold { k_unit: 5 },
             hdfe: HdfeConfig::default(),
             vce: CgmConfig::default(),
@@ -161,7 +163,10 @@ fn validate_ipcw_inputs(
     panel.validate_strict()?;
     let n = panel.n_obs();
     if observed.len() != n {
-        return Err(IpcwError::ObservedLengthMismatch { actual: observed.len(), expected: n });
+        return Err(IpcwError::ObservedLengthMismatch {
+            actual: observed.len(),
+            expected: n,
+        });
     }
     if !(0.0 < cfg.trimming_threshold && cfg.trimming_threshold < 0.5) {
         return Err(IpcwError::InvalidTrimming(cfg.trimming_threshold));
@@ -201,7 +206,9 @@ fn assemble_ipcw_rep(
     }
     combined.sort_unstable_by_key(|t| t.0);
     if combined.len() < 4 {
-        return Err(IpcwError::InsufficientObservedRows { actual: combined.len() });
+        return Err(IpcwError::InsufficientObservedRows {
+            actual: combined.len(),
+        });
     }
 
     let obs_indices: Vec<usize> = combined.iter().map(|t| t.0).collect();
@@ -247,7 +254,11 @@ fn assemble_ipcw_rep(
 
     let vce_meta = compute_cgm_vce(score_mat.as_ref(), jac_mat.as_ref(), &cl_obs_refs, &cfg.vce)?;
     let se = vce_meta.se[0];
-    let ess = if sum_w2 > 1e-15 { (sum_w * sum_w) / sum_w2 } else { n_obs_f };
+    let ess = if sum_w2 > 1e-15 {
+        (sum_w * sum_w) / sum_w2
+    } else {
+        n_obs_f
+    };
 
     let res = IpcwResult {
         theta,
@@ -264,11 +275,14 @@ fn assemble_ipcw_rep(
         observed_indices: obs_indices,
         vce_meta,
     };
-    Ok(RepIpcwOut { theta, variance: se * se, res })
+    Ok(RepIpcwOut {
+        theta,
+        variance: se * se,
+        res,
+    })
 }
 
 fn aggregate_ipcw_reps(mut rep_outs: Vec<RepIpcwOut>) -> Result<IpcwResult, IpcwError> {
-
     if rep_outs.len() == 1 {
         return Ok(rep_outs.into_iter().next().expect("single rep").res);
     }
@@ -357,7 +371,9 @@ where
         return Ok(None);
     }
     if train_obs.len() < 4 {
-        return Err(IpcwError::InsufficientObservedRows { actual: train_obs.len() });
+        return Err(IpcwError::InsufficientObservedRows {
+            actual: train_obs.len(),
+        });
     }
 
     let mut train_w = Vec::with_capacity(train_obs.len());
@@ -402,7 +418,12 @@ where
     LD: NuisanceLearner + Sync,
 {
     let Some(prep) = prep_opt else {
-        return Ok(FoldIpcwOut { obs_idx: Vec::new(), pi_hat: Vec::new(), y_tilde: Vec::new(), d_tilde: Vec::new() });
+        return Ok(FoldIpcwOut {
+            obs_idx: Vec::new(),
+            pi_hat: Vec::new(),
+            y_tilde: Vec::new(),
+            d_tilde: Vec::new(),
+        });
     };
     let n_te_obs = prep.test_obs_idx.len();
     let mut y_hat = vec![0.0_f64; n_te_obs];
@@ -410,12 +431,40 @@ where
 
     if prep.x_tr.ncols() == 0 {
         let denom = prep.train_w.len() as f64;
-        y_hat.fill(prep.y_tr.iter().zip(&prep.train_w).map(|(&y, &w)| y * w).sum::<f64>() / denom);
-        d_hat.fill(prep.d_tr.iter().zip(&prep.train_w).map(|(&d, &w)| d * w).sum::<f64>() / denom);
+        y_hat.fill(
+            prep.y_tr
+                .iter()
+                .zip(&prep.train_w)
+                .map(|(&y, &w)| y * w)
+                .sum::<f64>()
+                / denom,
+        );
+        d_hat.fill(
+            prep.d_tr
+                .iter()
+                .zip(&prep.train_w)
+                .map(|(&d, &w)| d * w)
+                .sum::<f64>()
+                / denom,
+        );
     } else {
         let (ry, rd) = rayon::join(
-            || ml_y.fit_predict(prep.x_tr.as_ref(), &prep.y_tr, prep.x_te.as_ref(), &mut y_hat),
-            || ml_d.fit_predict(prep.x_tr.as_ref(), &prep.d_tr, prep.x_te.as_ref(), &mut d_hat),
+            || {
+                ml_y.fit_predict(
+                    prep.x_tr.as_ref(),
+                    &prep.y_tr,
+                    prep.x_te.as_ref(),
+                    &mut y_hat,
+                )
+            },
+            || {
+                ml_d.fit_predict(
+                    prep.x_tr.as_ref(),
+                    &prep.d_tr,
+                    prep.x_te.as_ref(),
+                    &mut d_hat,
+                )
+            },
         );
         ry?;
         rd?;
@@ -423,7 +472,12 @@ where
 
     let y_tilde = prep.y_te.iter().zip(&y_hat).map(|(&a, &b)| a - b).collect();
     let d_tilde = prep.d_te.iter().zip(&d_hat).map(|(&a, &b)| a - b).collect();
-    Ok(FoldIpcwOut { obs_idx: prep.test_obs_idx, pi_hat: prep.test_pi_hat, y_tilde, d_tilde })
+    Ok(FoldIpcwOut {
+        obs_idx: prep.test_obs_idx,
+        pi_hat: prep.test_pi_hat,
+        y_tilde,
+        d_tilde,
+    })
 }
 
 fn fit_ipcw_fold_seq<LY, LD>(
@@ -436,7 +490,12 @@ where
     LD: NuisanceLearner,
 {
     let Some(prep) = prep_opt else {
-        return Ok(FoldIpcwOut { obs_idx: Vec::new(), pi_hat: Vec::new(), y_tilde: Vec::new(), d_tilde: Vec::new() });
+        return Ok(FoldIpcwOut {
+            obs_idx: Vec::new(),
+            pi_hat: Vec::new(),
+            y_tilde: Vec::new(),
+            d_tilde: Vec::new(),
+        });
     };
     let n_te_obs = prep.test_obs_idx.len();
     let mut y_hat = vec![0.0_f64; n_te_obs];
@@ -444,16 +503,45 @@ where
 
     if prep.x_tr.ncols() == 0 {
         let denom = prep.train_w.len() as f64;
-        y_hat.fill(prep.y_tr.iter().zip(&prep.train_w).map(|(&y, &w)| y * w).sum::<f64>() / denom);
-        d_hat.fill(prep.d_tr.iter().zip(&prep.train_w).map(|(&d, &w)| d * w).sum::<f64>() / denom);
+        y_hat.fill(
+            prep.y_tr
+                .iter()
+                .zip(&prep.train_w)
+                .map(|(&y, &w)| y * w)
+                .sum::<f64>()
+                / denom,
+        );
+        d_hat.fill(
+            prep.d_tr
+                .iter()
+                .zip(&prep.train_w)
+                .map(|(&d, &w)| d * w)
+                .sum::<f64>()
+                / denom,
+        );
     } else {
-        ml_y.fit_predict(prep.x_tr.as_ref(), &prep.y_tr, prep.x_te.as_ref(), &mut y_hat)?;
-        ml_d.fit_predict(prep.x_tr.as_ref(), &prep.d_tr, prep.x_te.as_ref(), &mut d_hat)?;
+        ml_y.fit_predict(
+            prep.x_tr.as_ref(),
+            &prep.y_tr,
+            prep.x_te.as_ref(),
+            &mut y_hat,
+        )?;
+        ml_d.fit_predict(
+            prep.x_tr.as_ref(),
+            &prep.d_tr,
+            prep.x_te.as_ref(),
+            &mut d_hat,
+        )?;
     }
 
     let y_tilde = prep.y_te.iter().zip(&y_hat).map(|(&a, &b)| a - b).collect();
     let d_tilde = prep.d_te.iter().zip(&d_hat).map(|(&a, &b)| a - b).collect();
-    Ok(FoldIpcwOut { obs_idx: prep.test_obs_idx, pi_hat: prep.test_pi_hat, y_tilde, d_tilde })
+    Ok(FoldIpcwOut {
+        obs_idx: prep.test_obs_idx,
+        pi_hat: prep.test_pi_hat,
+        y_tilde,
+        d_tilde,
+    })
 }
 
 fn build_survival_features(
@@ -642,10 +730,16 @@ mod tests {
 
         let ipcw_cfg = IpcwConfig::default();
         let rp = fit_ipcw_parallel(&view, &obs, &learner, &learner, &learner_s, &ipcw_cfg).unwrap();
-        let rs = fit_ipcw_sequential(&view, &obs, &learner, &learner, &learner_s, &ipcw_cfg).unwrap();
+        let rs =
+            fit_ipcw_sequential(&view, &obs, &learner, &learner, &learner_s, &ipcw_cfg).unwrap();
 
         // Compare against naive unweighted complete-case PLPR slope over observed rows.
-        let cc_idx: Vec<usize> = obs.iter().enumerate().filter(|&(_, &o)| o == 1).map(|(i, _)| i).collect();
+        let cc_idx: Vec<usize> = obs
+            .iter()
+            .enumerate()
+            .filter(|&(_, &o)| o == 1)
+            .map(|(i, _)| i)
+            .collect();
         let cc_n = cc_idx.len();
         let mut cc_x = Mat::<f64>::zeros(cc_n, p);
         for (r, &idx) in cc_idx.iter().enumerate() {
@@ -674,7 +768,9 @@ mod tests {
             &learner,
             &learner,
             &crate::estimators::plpr::PlprConfig {
-                fe_strategy: FeStrategy::Cre { include_time_means: false },
+                fe_strategy: FeStrategy::Cre {
+                    include_time_means: false,
+                },
                 resampling: ResamplingStrategy::UnitKFold { k_unit: 5 },
                 ..Default::default()
             },
@@ -683,7 +779,11 @@ mod tests {
 
         assert!(rp.attrition_rate > 0.25);
         assert!(rp.min_propensity >= ipcw_cfg.trimming_threshold);
-        assert!((naive_plpr.theta - 1.0).abs() > 0.20, "expected selective bias in naive complete-case, got {}", naive_plpr.theta);
+        assert!(
+            (naive_plpr.theta - 1.0).abs() > 0.20,
+            "expected selective bias in naive complete-case, got {}",
+            naive_plpr.theta
+        );
         assert!((rp.theta - 1.0).abs() < 0.16, "IPCW theta = {}", rp.theta);
         assert!((rp.theta - 1.0).abs() < 0.65 * (naive_plpr.theta - 1.0).abs());
         assert!((rp.theta - rs.theta).abs() < 1e-12);

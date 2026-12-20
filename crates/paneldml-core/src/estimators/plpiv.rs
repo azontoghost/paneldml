@@ -22,8 +22,14 @@ pub enum PlpivError {
     Learner(#[from] CoreError),
     #[error("clustered VCE estimation failed: {0}")]
     Vce(#[from] VceError),
-    #[error("instrument matrix z_mat must have at least 1 column and match panel rows ({expected})")]
-    InvalidInstrumentMatrix { expected: usize, rows: usize, cols: usize },
+    #[error(
+        "instrument matrix z_mat must have at least 1 column and match panel rows ({expected})"
+    )]
+    InvalidInstrumentMatrix {
+        expected: usize,
+        rows: usize,
+        cols: usize,
+    },
     #[error("non-finite value encountered in instrument matrix at row {row}, col {col}")]
     NonFiniteInstrument { row: usize, col: usize },
     #[error("n_reps must be at least 1")]
@@ -51,7 +57,11 @@ impl Default for PlpivConfig {
     fn default() -> Self {
         Self {
             fe_strategy: FeStrategy::Within,
-            resampling: ResamplingStrategy::TwoWayKFold { k_unit: 5, k_time: 5, embargo: 0 },
+            resampling: ResamplingStrategy::TwoWayKFold {
+                k_unit: 5,
+                k_time: 5,
+                embargo: 0,
+            },
             hdfe: HdfeConfig::default(),
             vce: CgmConfig::default(),
             n_reps: 1,
@@ -131,16 +141,28 @@ where
     LZ: NuisanceLearner + Sync,
 {
     validate_plpiv_inputs(panel, z_mat, cfg)?;
-    let eff_clusters = if clusters.is_empty() { panel.effective_clusters() } else { clusters.to_vec() };
+    let eff_clusters = if clusters.is_empty() {
+        panel.effective_clusters()
+    } else {
+        clusters.to_vec()
+    };
     let mut reps = Vec::with_capacity(cfg.n_reps);
     for s in 0..cfg.n_reps {
         let rep_seed = cfg.seed.wrapping_add((s as u64).wrapping_mul(10_007));
         let folds = generate_folds(panel.unit_id, panel.time_id, cfg.resampling, rep_seed)?;
         let fold_outs: Vec<IvFoldOutput> = folds
             .into_par_iter()
-            .map(|fold| eval_iv_fold_parallel(panel, z_mat, fold, learner_y, learner_d, learner_z, cfg))
+            .map(|fold| {
+                eval_iv_fold_parallel(panel, z_mat, fold, learner_y, learner_d, learner_z, cfg)
+            })
             .collect::<Result<_, _>>()?;
-        reps.push(assemble_plpiv_rep(panel.n_obs(), z_mat.ncols(), fold_outs, &eff_clusters, cfg)?);
+        reps.push(assemble_plpiv_rep(
+            panel.n_obs(),
+            z_mat.ncols(),
+            fold_outs,
+            &eff_clusters,
+            cfg,
+        )?);
     }
     Ok(aggregate_plpiv_reps(reps, panel.n_obs(), z_mat.ncols()))
 }
@@ -162,7 +184,11 @@ where
     LZ: NuisanceLearner,
 {
     validate_plpiv_inputs(panel, z_mat, cfg)?;
-    let eff_clusters = if clusters.is_empty() { panel.effective_clusters() } else { clusters.to_vec() };
+    let eff_clusters = if clusters.is_empty() {
+        panel.effective_clusters()
+    } else {
+        clusters.to_vec()
+    };
     let mut reps = Vec::with_capacity(cfg.n_reps);
     for s in 0..cfg.n_reps {
         let rep_seed = cfg.seed.wrapping_add((s as u64).wrapping_mul(10_007));
@@ -170,16 +196,16 @@ where
         let mut fold_outs = Vec::with_capacity(folds.len());
         for fold in folds {
             fold_outs.push(eval_iv_fold_sequential(
-                panel,
-                z_mat,
-                fold,
-                learner_y,
-                learner_d,
-                learner_z,
-                cfg,
+                panel, z_mat, fold, learner_y, learner_d, learner_z, cfg,
             )?);
         }
-        reps.push(assemble_plpiv_rep(panel.n_obs(), z_mat.ncols(), fold_outs, &eff_clusters, cfg)?);
+        reps.push(assemble_plpiv_rep(
+            panel.n_obs(),
+            z_mat.ncols(),
+            fold_outs,
+            &eff_clusters,
+            cfg,
+        )?);
     }
     Ok(aggregate_plpiv_reps(reps, panel.n_obs(), z_mat.ncols()))
 }
@@ -211,9 +237,18 @@ pub fn compute_cluster_anderson_rubin(
         }
     }
     let eye = Mat::<f64>::identity(q, q);
-    let omega = compute_cgm_vce(g_scores.as_ref(), eye.as_ref(), clusters, &CgmConfig::default())?;
+    let omega = compute_cgm_vce(
+        g_scores.as_ref(),
+        eye.as_ref(),
+        clusters,
+        &CgmConfig::default(),
+    )?;
     let stat = quadratic_form_inv(&g_bar, omega.vcov.as_ref())?;
-    Ok(AndersonRubinTest { chi2_stat: stat, df: q, p_value: chi2_sf(stat, q) })
+    Ok(AndersonRubinTest {
+        chi2_stat: stat,
+        df: q,
+        p_value: chi2_sf(stat, q),
+    })
 }
 
 fn validate_plpiv_inputs(
@@ -300,7 +335,12 @@ where
         }
     }
 
-    Ok(IvFoldOutput { test_idx: fold.test_idx, y_tilde_te, d_tilde_te, z_tilde_te })
+    Ok(IvFoldOutput {
+        test_idx: fold.test_idx,
+        y_tilde_te,
+        d_tilde_te,
+        z_tilde_te,
+    })
 }
 
 fn eval_iv_fold_sequential<LY, LD, LZ>(
@@ -339,7 +379,12 @@ where
 
     let y_tilde_te: Vec<f64> = y_te.iter().zip(&y_hat).map(|(&y, &yh)| y - yh).collect();
     let d_tilde_te: Vec<f64> = d_te.iter().zip(&d_hat).map(|(&d, &dh)| d - dh).collect();
-    Ok(IvFoldOutput { test_idx: fold.test_idx, y_tilde_te, d_tilde_te, z_tilde_te })
+    Ok(IvFoldOutput {
+        test_idx: fold.test_idx,
+        y_tilde_te,
+        d_tilde_te,
+        z_tilde_te,
+    })
 }
 
 fn prepare_iv_fold_subset(
@@ -435,7 +480,9 @@ fn group_means_map(x: MatRef<'_, f64>, group_id: &[u32]) -> HashMap<u32, Vec<f64
     let (m, p) = (x.nrows(), x.ncols());
     let mut acc: HashMap<u32, (Vec<f64>, usize)> = HashMap::new();
     for i in 0..m {
-        let entry = acc.entry(group_id[i]).or_insert_with(|| (vec![0.0_f64; p], 0));
+        let entry = acc
+            .entry(group_id[i])
+            .or_insert_with(|| (vec![0.0_f64; p], 0));
         for j in 0..p {
             entry.0[j] += x[(i, j)];
         }
@@ -477,7 +524,9 @@ fn assemble_plpiv_rep(
     let ztz = z_tilde.transpose() * z_tilde.as_ref();
     let d_col = from_column_major_slice(&d_tilde, n, 1);
     let ztd = z_tilde.transpose() * d_col;
-    let chol = ztz.cholesky(Side::Lower).map_err(|_| PlpivError::SingularInstruments)?;
+    let chol = ztz
+        .cholesky(Side::Lower)
+        .map_err(|_| PlpivError::SingularInstruments)?;
     let pi_hat = chol.solve(&ztd);
 
     let v_tilde = z_tilde.as_ref() * pi_hat.as_ref();
@@ -617,10 +666,16 @@ fn aggregate_plpiv_reps(mut reps: Vec<PlpivRepResult>, n_obs: usize, q: usize) -
     let mut thetas: Vec<f64> = reps.iter().map(|r| r.theta).collect();
     thetas.sort_by(|a, b| a.total_cmp(b));
     let m = thetas.len();
-    let theta_med = if m % 2 == 1 { thetas[m / 2] } else { 0.5 * (thetas[m / 2 - 1] + thetas[m / 2]) };
+    let theta_med = if m % 2 == 1 {
+        thetas[m / 2]
+    } else {
+        0.5 * (thetas[m / 2 - 1] + thetas[m / 2])
+    };
 
-    let mut adj_vars: Vec<f64> =
-        reps.iter().map(|r| r.variance + (r.theta - theta_med).powi(2)).collect();
+    let mut adj_vars: Vec<f64> = reps
+        .iter()
+        .map(|r| r.variance + (r.theta - theta_med).powi(2))
+        .collect();
     adj_vars.sort_by(|a, b| a.total_cmp(b));
     let var_med = if m % 2 == 1 {
         adj_vars[m / 2]
@@ -632,7 +687,11 @@ fn aggregate_plpiv_reps(mut reps: Vec<PlpivRepResult>, n_obs: usize, q: usize) -
     let best_idx = reps
         .iter()
         .enumerate()
-        .min_by(|(_, a), (_, b)| (a.theta - theta_med).abs().total_cmp(&(b.theta - theta_med).abs()))
+        .min_by(|(_, a), (_, b)| {
+            (a.theta - theta_med)
+                .abs()
+                .total_cmp(&(b.theta - theta_med).abs())
+        })
         .map_or(0, |(idx, _)| idx);
 
     let rep = &reps[best_idx];
@@ -778,8 +837,15 @@ mod tests {
 
                 // Confounder induces endogeneity between D and Y
                 let conf = rng.gen_range(-1.0..1.0);
-                let di = unit_fe_d[i] + 0.5 * x1 + 0.9 * z1 + 0.7 * z2 + 1.2 * conf + rng.gen_range(-0.4..0.4);
-                let yi = unit_fe_y[i] + theta_true * di + 0.8 * x1 - 0.6 * x2 + 1.4 * conf + rng.gen_range(-0.4..0.4);
+                let di = unit_fe_d[i]
+                    + 0.5 * x1
+                    + 0.9 * z1
+                    + 0.7 * z2
+                    + 1.2 * conf
+                    + rng.gen_range(-0.4..0.4);
+                let yi = unit_fe_y[i] + theta_true * di + 0.8 * x1 - 0.6 * x2
+                    + 1.4 * conf
+                    + rng.gen_range(-0.4..0.4);
                 d.push(di);
                 y.push(yi);
             }
@@ -797,19 +863,49 @@ mod tests {
         };
         let cfg = PlpivConfig {
             fe_strategy: FeStrategy::Within,
-            resampling: ResamplingStrategy::TwoWayKFold { k_unit: 4, k_time: 3, embargo: 0 },
+            resampling: ResamplingStrategy::TwoWayKFold {
+                k_unit: 4,
+                k_time: 3,
+                embargo: 0,
+            },
             n_reps: 2,
             ..Default::default()
         };
         let learner = RidgeLearner::new(1e-2).unwrap();
 
-        let par = fit_plpiv_parallel(&panel, z.as_ref(), &learner, &learner, &learner, &[&u, &t], &cfg).unwrap();
-        let seq = fit_plpiv_sequential(&panel, z.as_ref(), &learner, &learner, &learner, &[&u, &t], &cfg).unwrap();
+        let par = fit_plpiv_parallel(
+            &panel,
+            z.as_ref(),
+            &learner,
+            &learner,
+            &learner,
+            &[&u, &t],
+            &cfg,
+        )
+        .unwrap();
+        let seq = fit_plpiv_sequential(
+            &panel,
+            z.as_ref(),
+            &learner,
+            &learner,
+            &learner,
+            &[&u, &t],
+            &cfg,
+        )
+        .unwrap();
 
         assert!((par.theta - seq.theta).abs() < 1e-12);
         assert!((par.se - seq.se).abs() < 1e-12);
-        assert!((par.theta - theta_true).abs() < 0.12, "theta = {}", par.theta);
-        assert!(par.first_stage_f > 20.0, "first_stage_f = {}", par.first_stage_f);
+        assert!(
+            (par.theta - theta_true).abs() < 0.12,
+            "theta = {}",
+            par.theta
+        );
+        assert!(
+            par.first_stage_f > 20.0,
+            "first_stage_f = {}",
+            par.first_stage_f
+        );
         assert!(par.anderson_rubin.p_value < 0.01);
     }
 }

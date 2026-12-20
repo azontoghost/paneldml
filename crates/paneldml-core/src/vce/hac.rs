@@ -9,12 +9,18 @@ pub enum HacError {
     #[error("scores matrix must have at least 1 row and 1 column")]
     EmptyScores,
     #[error("{field} length ({actual}) does not match scores rows ({expected})")]
-    LengthMismatch { field: &'static str, actual: usize, expected: usize },
+    LengthMismatch {
+        field: &'static str,
+        actual: usize,
+        expected: usize,
+    },
     #[error("jacobian must be {d}x{d}, got {rows}x{cols}")]
     InvalidJacobianShape { d: usize, rows: usize, cols: usize },
     #[error("absorbed degrees of freedom ({df_absorbed}) must be less than sample size ({n_obs})")]
     InvalidDof { df_absorbed: usize, n_obs: usize },
-    #[error("insufficient {axis} groups ({actual}); finite-sample HAC scaling requires at least 2")]
+    #[error(
+        "insufficient {axis} groups ({actual}); finite-sample HAC scaling requires at least 2"
+    )]
     InsufficientGroups { axis: &'static str, actual: usize },
     #[error("jacobian matrix is singular or produced non-finite HAC covariance entries")]
     SingularJacobian,
@@ -142,13 +148,19 @@ pub fn compute_driscoll_kraay_vce(
 ) -> Result<HacVceResult, HacError> {
     let (n, d) = validate_common_hac_inputs(scores, jacobian, cfg)?;
     if time_id.len() != n {
-        return Err(HacError::LengthMismatch { field: "time_id", actual: time_id.len(), expected: n });
+        return Err(HacError::LengthMismatch {
+            field: "time_id",
+            actual: time_id.len(),
+            expected: n,
+        });
     }
 
     // Cross-sectional score sums ordered strictly by calendar time via BTreeMap.
     let mut by_time: BTreeMap<u32, Vec<f64>> = BTreeMap::new();
     for i in 0..n {
-        let entry = by_time.entry(time_id[i]).or_insert_with(|| vec![0.0_f64; d]);
+        let entry = by_time
+            .entry(time_id[i])
+            .or_insert_with(|| vec![0.0_f64; d]);
         for j in 0..d {
             entry[j] += scores[(i, j)];
         }
@@ -156,7 +168,10 @@ pub fn compute_driscoll_kraay_vce(
     let series: Vec<(u32, Vec<f64>)> = by_time.into_iter().collect();
     let n_times = series.len();
     if cfg.correction == HacSmallSampleCorrection::GroupDof && n_times < 2 {
-        return Err(HacError::InsufficientGroups { axis: "time", actual: n_times });
+        return Err(HacError::InsufficientGroups {
+            axis: "time",
+            actual: n_times,
+        });
     }
 
     let max_lag = select_bandwidth_single_series(&series, d, cfg.kernel, cfg.bandwidth);
@@ -208,17 +223,27 @@ pub fn compute_panel_newey_west_vce(
 ) -> Result<HacVceResult, HacError> {
     let (n, d) = validate_common_hac_inputs(scores, jacobian, cfg)?;
     if unit_id.len() != n {
-        return Err(HacError::LengthMismatch { field: "unit_id", actual: unit_id.len(), expected: n });
+        return Err(HacError::LengthMismatch {
+            field: "unit_id",
+            actual: unit_id.len(),
+            expected: n,
+        });
     }
     if time_id.len() != n {
-        return Err(HacError::LengthMismatch { field: "time_id", actual: time_id.len(), expected: n });
+        return Err(HacError::LengthMismatch {
+            field: "time_id",
+            actual: time_id.len(),
+            expected: n,
+        });
     }
 
     // Group observations by unit, ordered internally by calendar time (merging any duplicate (u, t)).
     let mut by_unit: BTreeMap<u32, BTreeMap<u32, Vec<f64>>> = BTreeMap::new();
     for i in 0..n {
         let unit_map = by_unit.entry(unit_id[i]).or_default();
-        let entry = unit_map.entry(time_id[i]).or_insert_with(|| vec![0.0_f64; d]);
+        let entry = unit_map
+            .entry(time_id[i])
+            .or_insert_with(|| vec![0.0_f64; d]);
         for j in 0..d {
             entry[j] += scores[(i, j)];
         }
@@ -230,7 +255,10 @@ pub fn compute_panel_newey_west_vce(
         .collect();
     let n_units = unit_series.len();
     if cfg.correction == HacSmallSampleCorrection::GroupDof && n_units < 2 {
-        return Err(HacError::InsufficientGroups { axis: "unit", actual: n_units });
+        return Err(HacError::InsufficientGroups {
+            axis: "unit",
+            actual: n_units,
+        });
     }
 
     let max_lag = select_bandwidth_panel_series(&unit_series, d, cfg.kernel, cfg.bandwidth);
@@ -327,7 +355,11 @@ fn select_bandwidth_panel_series(
     kernel: KernelType,
     sel: BandwidthSelection,
 ) -> usize {
-    let max_span = unit_series.iter().map(|s| calendar_span(s)).max().unwrap_or(0);
+    let max_span = unit_series
+        .iter()
+        .map(|s| calendar_span(s))
+        .max()
+        .unwrap_or(0);
     let avg_t = ((unit_series.iter().map(|s| s.len()).sum::<usize>() as f64)
         / (unit_series.len().max(1) as f64))
         .round() as usize;
@@ -513,7 +545,10 @@ fn validate_common_hac_inputs(
         });
     }
     if cfg.df_absorbed >= n {
-        return Err(HacError::InvalidDof { df_absorbed: cfg.df_absorbed, n_obs: n });
+        return Err(HacError::InvalidDof {
+            df_absorbed: cfg.df_absorbed,
+            n_obs: n,
+        });
     }
     Ok((n, d))
 }
@@ -577,7 +612,14 @@ fn finalize_hac_sandwich(
     }
     let se = (0..d).map(|j| vcov[(j, j)].max(0.0).sqrt()).collect();
 
-    Ok(HacVceResult { vcov, se, bandwidth, n_groups, psd_adjusted, min_raw_eigenvalue })
+    Ok(HacVceResult {
+        vcov,
+        se,
+        bandwidth,
+        n_groups,
+        psd_adjusted,
+        min_raw_eigenvalue,
+    })
 }
 
 fn enforce_psd_hac(meat: Mat<f64>, enforce_psd: bool) -> Result<(Mat<f64>, bool, f64), HacError> {
@@ -691,10 +733,15 @@ mod tests {
             df_absorbed: 0,
             enforce_psd: true,
         };
-        let cfg_lag0 = HacConfig { bandwidth: BandwidthSelection::Fixed(0), ..cfg_gap.clone() };
+        let cfg_lag0 = HacConfig {
+            bandwidth: BandwidthSelection::Fixed(0),
+            ..cfg_gap.clone()
+        };
 
-        let dk_gap = compute_driscoll_kraay_vce(scores.as_ref(), jac.as_ref(), &t, &cfg_gap).unwrap();
-        let dk_0 = compute_driscoll_kraay_vce(scores.as_ref(), jac.as_ref(), &t, &cfg_lag0).unwrap();
+        let dk_gap =
+            compute_driscoll_kraay_vce(scores.as_ref(), jac.as_ref(), &t, &cfg_gap).unwrap();
+        let dk_0 =
+            compute_driscoll_kraay_vce(scores.as_ref(), jac.as_ref(), &t, &cfg_lag0).unwrap();
         assert!((dk_gap.vcov[(0, 0)] - dk_0.vcov[(0, 0)]).abs() < 1e-14);
 
         let nw_gap =
@@ -731,7 +778,10 @@ mod tests {
             scores.as_ref(),
             jac.as_ref(),
             &t,
-            &HacConfig { bandwidth: BandwidthSelection::Fixed(0), ..Default::default() },
+            &HacConfig {
+                bandwidth: BandwidthSelection::Fixed(0),
+                ..Default::default()
+            },
         )
         .unwrap();
 
@@ -745,10 +795,18 @@ mod tests {
                 scores.as_ref(),
                 jac.as_ref(),
                 &t,
-                &HacConfig { kernel, bandwidth: sel, ..Default::default() },
+                &HacConfig {
+                    kernel,
+                    bandwidth: sel,
+                    ..Default::default()
+                },
             )
             .unwrap();
-            assert!(dk.bandwidth >= 3, "{kernel:?}/{sel:?} chose too small lag {}", dk.bandwidth);
+            assert!(
+                dk.bandwidth >= 3,
+                "{kernel:?}/{sel:?} chose too small lag {}",
+                dk.bandwidth
+            );
             assert!(
                 dk.se[0] > 1.5 * dk_lag0.se[0],
                 "HAC SE ({}) should substantially exceed lag-0 SE ({}) under rho=0.85",
@@ -761,7 +819,11 @@ mod tests {
                 jac.as_ref(),
                 &u,
                 &t,
-                &HacConfig { kernel, bandwidth: sel, ..Default::default() },
+                &HacConfig {
+                    kernel,
+                    bandwidth: sel,
+                    ..Default::default()
+                },
             )
             .unwrap();
             assert!(nw.bandwidth >= 3);

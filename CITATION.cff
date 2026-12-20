@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference"
+version: 0.1.0
+date-released: 2026-12-20
+license: MIT
+repository-code: "https://github.com/azontoghost/paneldml"
+url: "https://github.com/azontoghost/paneldml"
+authors:
+  - family-names: Sarkodie
+    given-names: Samuel Asumadu
+    email: asumadusarkodiesamuel@yahoo.com
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0000-0001-5035-5983"
+keywords:
+  - double-machine-learning
+  - panel-data
+  - econometrics
+  - causal-inference
+  - high-dimensional-fixed-effects
+  - interactive-fixed-effects
+  - rust
+  - python
+  - r
+  - stata
+  - webassembly

@@ -37,8 +37,14 @@ fn build_correlated_twoway_panel(
             x[(row, 0)] = x1;
             x[(row, 1)] = x2;
 
-            let di = 0.6 * alpha_i[i] + 0.5 * gamma_t[t] + 0.8 * x1 - 0.5 * x2 + rng.gen_range(-0.8..0.8);
-            let yi = theta_true * di + alpha_i[i] + gamma_t[t] + 1.1 * x1 + 0.7 * x2 + rng.gen_range(-0.5..0.5);
+            let di = 0.6 * alpha_i[i] + 0.5 * gamma_t[t] + 0.8 * x1 - 0.5 * x2
+                + rng.gen_range(-0.8..0.8);
+            let yi = theta_true * di
+                + alpha_i[i]
+                + gamma_t[t]
+                + 1.1 * x1
+                + 0.7 * x2
+                + rng.gen_range(-0.5..0.5);
             d.push(di);
             y.push(yi);
         }
@@ -46,7 +52,16 @@ fn build_correlated_twoway_panel(
 
     let fe_groups = vec![unit_id.clone(), time_id.clone()];
     let clusters = vec![unit_id.clone(), time_id.clone()];
-    OwnedPanel { y, d, x, z: None, unit_id, time_id, fe_groups, clusters }
+    OwnedPanel {
+        y,
+        d,
+        x,
+        z: None,
+        unit_id,
+        time_id,
+        fe_groups,
+        clusters,
+    }
 }
 
 #[test]
@@ -65,7 +80,11 @@ fn two_way_kfold_has_zero_unit_and_time_embargo_leakage() {
     let folds = generate_folds(
         &unit_id,
         &time_id,
-        ResamplingStrategy::TwoWayKFold { k_unit: 5, k_time: 4, embargo },
+        ResamplingStrategy::TwoWayKFold {
+            k_unit: 5,
+            k_time: 4,
+            embargo,
+        },
         123,
     )
     .unwrap();
@@ -75,8 +94,15 @@ fn two_way_kfold_has_zero_unit_and_time_embargo_leakage() {
         let train_units: HashSet<u32> = f.train_idx.iter().map(|&i| unit_id[i]).collect();
         let train_times: HashSet<u32> = f.train_idx.iter().map(|&i| time_id[i]).collect();
         for &row in &f.test_idx {
-            assert!(seen_test.insert(row), "duplicate test assignment at row {row}");
-            assert!(!train_units.contains(&unit_id[row]), "unit leakage in fold {}", f.fold_id);
+            assert!(
+                seen_test.insert(row),
+                "duplicate test assignment at row {row}"
+            );
+            assert!(
+                !train_units.contains(&unit_id[row]),
+                "unit leakage in fold {}",
+                f.fold_id
+            );
             let t_te = time_id[row];
             for dt in 0..=(embargo as u32) {
                 assert!(!train_times.contains(&t_te.saturating_sub(dt)));
@@ -93,7 +119,11 @@ fn parallel_and_sequential_plpr_are_bit_identical() {
     let panel: PanelView<'_> = owned.as_view();
     let cfg = PlprConfig {
         fe_strategy: FeStrategy::Within,
-        resampling: ResamplingStrategy::TwoWayKFold { k_unit: 4, k_time: 2, embargo: 0 },
+        resampling: ResamplingStrategy::TwoWayKFold {
+            k_unit: 4,
+            k_time: 2,
+            embargo: 0,
+        },
         n_reps: 3,
         seed: 42,
         ..Default::default()

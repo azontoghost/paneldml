@@ -30,11 +30,12 @@ pub enum PlprError {
 }
 
 /// Fold-isolated fixed-effects handling strategy for PLPR.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FeStrategy {
     /// No fixed-effects transformation; learners fit directly on (X, Y) and (X, D).
     None,
     /// Multi-way HDFE absorption executed strictly inside each train fold and each test fold.
+    #[default]
     Within,
     /// Mundlak-Chamberlain Correlated Random Effects: augments X inside each fold with
     /// fold-local unit means (and optionally time means) while leaving Y and D untransformed.
@@ -42,12 +43,6 @@ pub enum FeStrategy {
     /// First-difference transformation over consecutive calendar periods:
     /// (Delta Y_{it}, Delta D_{it}) with stacked controls [X_{it}, X_{i,t-1}].
     FirstDifference,
-}
-
-impl Default for FeStrategy {
-    fn default() -> Self {
-        Self::Within
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -66,7 +61,11 @@ impl Default for PlprConfig {
     fn default() -> Self {
         Self {
             fe_strategy: FeStrategy::Within,
-            resampling: ResamplingStrategy::TwoWayKFold { k_unit: 5, k_time: 5, embargo: 0 },
+            resampling: ResamplingStrategy::TwoWayKFold {
+                k_unit: 5,
+                k_time: 5,
+                embargo: 0,
+            },
             hdfe: HdfeConfig::default(),
             vce: CgmConfig::default(),
             n_reps: 1,
@@ -167,7 +166,11 @@ where
         let fd_view = fd_panel.as_view();
         let mut inner_cfg = cfg.clone();
         // Unit FE is algebraically removed by first-differencing; absorb remaining time/group FEs if any.
-        inner_cfg.fe_strategy = if has_extra_fe { FeStrategy::Within } else { FeStrategy::None };
+        inner_cfg.fe_strategy = if has_extra_fe {
+            FeStrategy::Within
+        } else {
+            FeStrategy::None
+        };
 
         let mut reps = Vec::with_capacity(cfg.n_reps);
         for s in 0..cfg.n_reps {
@@ -203,7 +206,11 @@ where
         let (fd_panel, active_rows, has_extra_fe) = build_first_difference_panel(panel)?;
         let fd_view = fd_panel.as_view();
         let mut inner_cfg = cfg.clone();
-        inner_cfg.fe_strategy = if has_extra_fe { FeStrategy::Within } else { FeStrategy::None };
+        inner_cfg.fe_strategy = if has_extra_fe {
+            FeStrategy::Within
+        } else {
+            FeStrategy::None
+        };
 
         let mut reps = Vec::with_capacity(cfg.n_reps);
         for s in 0..cfg.n_reps {
@@ -407,11 +414,7 @@ fn prepare_fold_subset(
 
 /// Augments fold-local controls X with fold-local unit means (and optionally time means)
 /// following Mundlak (1978), without touching Y or D.
-fn augment_cre_features(
-    x: MatRef<'_, f64>,
-    unit_id: &[u32],
-    time_id: Option<&[u32]>,
-) -> Mat<f64> {
+fn augment_cre_features(x: MatRef<'_, f64>, unit_id: &[u32], time_id: Option<&[u32]>) -> Mat<f64> {
     let (m, p) = (x.nrows(), x.ncols());
     if p == 0 {
         return Mat::zeros(m, 0);
@@ -454,7 +457,9 @@ fn compute_group_column_means(x: MatRef<'_, f64>, group_id: &[u32]) -> HashMap<u
     let (m, p) = (x.nrows(), x.ncols());
     let mut acc: HashMap<u32, (Vec<f64>, usize)> = HashMap::new();
     for i in 0..m {
-        let entry = acc.entry(group_id[i]).or_insert_with(|| (vec![0.0_f64; p], 0));
+        let entry = acc
+            .entry(group_id[i])
+            .or_insert_with(|| (vec![0.0_f64; p], 0));
         for j in 0..p {
             entry.0[j] += x[(i, j)];
         }
@@ -514,10 +519,15 @@ fn build_first_difference_panel(
     let mut x = Mat::<f64>::zeros(m, 2 * p);
     let mut unit_id = Vec::with_capacity(m);
     let mut time_id = Vec::with_capacity(m);
-    let mut fe_groups: Vec<Vec<u32>> =
-        extra_fe_indices.iter().map(|_| Vec::with_capacity(m)).collect();
-    let mut clusters: Vec<Vec<u32>> =
-        panel.clusters.iter().map(|_| Vec::with_capacity(m)).collect();
+    let mut fe_groups: Vec<Vec<u32>> = extra_fe_indices
+        .iter()
+        .map(|_| Vec::with_capacity(m))
+        .collect();
+    let mut clusters: Vec<Vec<u32>> = panel
+        .clusters
+        .iter()
+        .map(|_| Vec::with_capacity(m))
+        .collect();
     let mut active_rows = Vec::with_capacity(m);
 
     for (pos, &(cur, prev)) in pairs.iter().enumerate() {
@@ -539,7 +549,16 @@ fn build_first_difference_panel(
     }
 
     let has_extra_fe = !fe_groups.is_empty();
-    let owned = OwnedPanel { y, d, x, z: None, unit_id, time_id, fe_groups, clusters };
+    let owned = OwnedPanel {
+        y,
+        d,
+        x,
+        z: None,
+        unit_id,
+        time_id,
+        fe_groups,
+        clusters,
+    };
     Ok((owned, active_rows, has_extra_fe))
 }
 
@@ -592,7 +611,12 @@ fn assemble_rep_result(
     jac_mat[(0, 0)] = jacobian;
 
     let eff_clusters = panel.effective_clusters();
-    let vce = compute_cgm_vce(score_mat.as_ref(), jac_mat.as_ref(), &eff_clusters, &cfg.vce)?;
+    let vce = compute_cgm_vce(
+        score_mat.as_ref(),
+        jac_mat.as_ref(),
+        &eff_clusters,
+        &cfg.vce,
+    )?;
     let variance = vce.vcov[(0, 0)].max(0.0);
     let se = vce.se[0];
 
@@ -702,11 +726,10 @@ mod tests {
             x[(i, 0)] += 0.6 * alpha[u] + 0.4 * gamma[t];
             x[(i, 1)] += 0.35 * alpha[u];
 
-            let di = 0.7 * x[(i, 0)] - 0.5 * x[(i, 1)]
-                + alpha[u]
-                + gamma[t]
-                + rng.gen_range(-1.0..1.0);
-            let yi = theta_true * di + 1.1 * x[(i, 0)] - 0.6 * x[(i, 1)] + 0.4 * x[(i, 2)]
+            let di =
+                0.7 * x[(i, 0)] - 0.5 * x[(i, 1)] + alpha[u] + gamma[t] + rng.gen_range(-1.0..1.0);
+            let yi = theta_true * di + 1.1 * x[(i, 0)] - 0.6 * x[(i, 1)]
+                + 0.4 * x[(i, 2)]
                 + 1.3 * alpha[u]
                 - 0.9 * gamma[t]
                 + rng.gen_range(-0.8..0.8);
@@ -716,7 +739,16 @@ mod tests {
 
         let fe_groups = vec![unit_id.clone(), time_id.clone()];
         let clusters = vec![unit_id.clone(), time_id.clone()];
-        OwnedPanel { y, d, x, z: None, unit_id, time_id, fe_groups, clusters }
+        OwnedPanel {
+            y,
+            d,
+            x,
+            z: None,
+            unit_id,
+            time_id,
+            fe_groups,
+            clusters,
+        }
     }
 
     fn make_mundlak_cre_panel(
@@ -754,7 +786,8 @@ mod tests {
                 + 1.0 * alpha_mu[u]
                 + 1.0 * gamma_mu[t]
                 + rng.gen_range(-0.9..0.9);
-            let yi = theta_true * di + 1.1 * x[(i, 0)] - 0.6 * x[(i, 1)] + 0.4 * x[(i, 2)]
+            let yi = theta_true * di + 1.1 * x[(i, 0)] - 0.6 * x[(i, 1)]
+                + 0.4 * x[(i, 2)]
                 + 1.3 * alpha_mu[u]
                 - 0.9 * gamma_mu[t]
                 + rng.gen_range(-0.7..0.7);
@@ -764,7 +797,16 @@ mod tests {
 
         let fe_groups = vec![unit_id.clone(), time_id.clone()];
         let clusters = vec![unit_id.clone(), time_id.clone()];
-        OwnedPanel { y, d, x, z: None, unit_id, time_id, fe_groups, clusters }
+        OwnedPanel {
+            y,
+            d,
+            x,
+            z: None,
+            unit_id,
+            time_id,
+            fe_groups,
+            clusters,
+        }
     }
 
     #[test]
@@ -784,12 +826,21 @@ mod tests {
 
         for (strategy, owned) in [
             (FeStrategy::Within, &owned_within),
-            (FeStrategy::Cre { include_time_means: true }, &owned_cre),
+            (
+                FeStrategy::Cre {
+                    include_time_means: true,
+                },
+                &owned_cre,
+            ),
         ] {
             let view = owned.as_view();
             let cfg = PlprConfig {
                 fe_strategy: strategy,
-                resampling: ResamplingStrategy::TwoWayKFold { k_unit: 4, k_time: 2, embargo: 0 },
+                resampling: ResamplingStrategy::TwoWayKFold {
+                    k_unit: 4,
+                    k_time: 2,
+                    embargo: 0,
+                },
                 n_reps: 2,
                 seed: 42,
                 ..Default::default()
@@ -831,7 +882,11 @@ mod tests {
         let res = fit_plpr_parallel(&view, &learner, &learner, &cfg).unwrap();
         assert_eq!(res.n_obs, 70 * 9);
         assert_eq!(res.active_indices.as_ref().unwrap().len(), 70 * 9);
-        assert!((res.theta - theta_true).abs() < 0.15, "FD theta = {}", res.theta);
+        assert!(
+            (res.theta - theta_true).abs() < 0.15,
+            "FD theta = {}",
+            res.theta
+        );
     }
 
     #[test]
@@ -847,7 +902,11 @@ mod tests {
         .unwrap();
         let cfg = PlprConfig {
             fe_strategy: FeStrategy::Within,
-            resampling: ResamplingStrategy::TwoWayKFold { k_unit: 4, k_time: 2, embargo: 0 },
+            resampling: ResamplingStrategy::TwoWayKFold {
+                k_unit: 4,
+                k_time: 2,
+                embargo: 0,
+            },
             n_reps: 3,
             seed: 42,
             ..Default::default()

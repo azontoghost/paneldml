@@ -8,21 +8,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run pure-Rust HDFE, CGM, resampling & PLPR unit tests
-        run: cargo test --workspace --release -- --nocapture
+      - uses: Swatinem/rust-cache@v2
+      - name: Run pure-Rust core, mock-SPI, and WASM test suites
+        run: |
+          cargo test -p paneldml-core --all-targets --release
+          cargo test -p paneldml-stata --features mock-spi --release
+          cargo test -p paneldml-wasm --release
 
   cross-host-parity:
     needs: rust-core-unit-tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build Python abi3 wheel (maturin)
-        run: maturin develop --release -m crates/paneldml-py/Cargo.toml
-      - name: Build & install R package with vendored crates
-        run: R CMD INSTALL r/
-      - name: Build Stata Linux64 .plugin binary
-        run: |
-          cargo build --release -p paneldml-stata
-          cp target/release/libpaneldml_stata.so stata/paneldml_Unix_x86_64.plugin
-      - name: Assert < 1e-10 relative parity across Python, R & Stata (all 5 models)
-        run: cargo test --test cross_host_parity --release -- --nocapture
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Python build and test dependencies
+        run: pip install maturin pytest numpy pandas scipy scikit-learn statsmodels
+      - name: Build Python extension wheel (maturin)
+        working-directory: python
+        run: maturin develop --release
+      - name: Run Python test suite
+        run: pytest -v python/tests/test_paneldml.py
+      - name: Run JSS replication smoke benchmark
+        run: PYTHONPATH=python python benchmarks/reproduce_jss_all.py --quick

@@ -16,12 +16,18 @@ pub enum VceError {
     #[error("too many cluster dimensions ({actual}); maximum supported is {max}")]
     TooManyClusterDims { actual: usize, max: usize },
     #[error("cluster dimension {dim} has length {actual}, expected {expected}")]
-    ClusterLengthMismatch { dim: usize, actual: usize, expected: usize },
+    ClusterLengthMismatch {
+        dim: usize,
+        actual: usize,
+        expected: usize,
+    },
     #[error("jacobian must be {d}x{d}, got {rows}x{cols}")]
     InvalidJacobianShape { d: usize, rows: usize, cols: usize },
     #[error("absorbed degrees of freedom ({df_absorbed}) must be less than sample size ({n_obs})")]
     InvalidDof { df_absorbed: usize, n_obs: usize },
-    #[error("insufficient clusters ({n_clusters}) in inclusion-exclusion mask {mask}; need at least 2")]
+    #[error(
+        "insufficient clusters ({n_clusters}) in inclusion-exclusion mask {mask}; need at least 2"
+    )]
     InsufficientClusters { mask: usize, n_clusters: usize },
     #[error("jacobian matrix is singular or produced non-finite covariance entries")]
     SingularJacobian,
@@ -92,11 +98,18 @@ pub fn compute_cgm_vce(
         return Err(VceError::NoClusters);
     }
     if c_dims > MAX_CLUSTER_DIMS {
-        return Err(VceError::TooManyClusterDims { actual: c_dims, max: MAX_CLUSTER_DIMS });
+        return Err(VceError::TooManyClusterDims {
+            actual: c_dims,
+            max: MAX_CLUSTER_DIMS,
+        });
     }
     for (dim, cl) in clusters.iter().enumerate() {
         if cl.len() != n {
-            return Err(VceError::ClusterLengthMismatch { dim, actual: cl.len(), expected: n });
+            return Err(VceError::ClusterLengthMismatch {
+                dim,
+                actual: cl.len(),
+                expected: n,
+            });
         }
     }
     if jacobian.nrows() != d || jacobian.ncols() != d {
@@ -107,7 +120,10 @@ pub fn compute_cgm_vce(
         });
     }
     if cfg.df_absorbed >= n {
-        return Err(VceError::InvalidDof { df_absorbed: cfg.df_absorbed, n_obs: n });
+        return Err(VceError::InvalidDof {
+            df_absorbed: cfg.df_absorbed,
+            n_obs: n,
+        });
     }
 
     let dof_factor = ((n - 1) as f64) / ((n - cfg.df_absorbed) as f64);
@@ -117,15 +133,24 @@ pub fn compute_cgm_vce(
     let subset_results: Result<Vec<(usize, usize, f64, Vec<f64>)>, VceError> = (1..=n_subsets)
         .into_par_iter()
         .map(|mask| {
-            let dims: Vec<usize> = (0..c_dims).filter(|&b| (mask & (1usize << b)) != 0).collect();
-            let sign = if dims.len() % 2 == 1 { 1.0_f64 } else { -1.0_f64 };
+            let dims: Vec<usize> = (0..c_dims)
+                .filter(|&b| (mask & (1usize << b)) != 0)
+                .collect();
+            let sign = if dims.len() % 2 == 1 {
+                1.0_f64
+            } else {
+                -1.0_f64
+            };
             let (n_groups, upper_meat) = accumulate_subset_meat(scores, clusters, &dims);
 
             let scale = match cfg.correction {
                 SmallSampleCorrection::None | SmallSampleCorrection::MinCluster => 1.0,
                 SmallSampleCorrection::PerTerm => {
                     if n_groups < 2 {
-                        return Err(VceError::InsufficientClusters { mask, n_clusters: n_groups });
+                        return Err(VceError::InsufficientClusters {
+                            mask,
+                            n_clusters: n_groups,
+                        });
                     }
                     ((n_groups as f64) / ((n_groups - 1) as f64)) * dof_factor
                 }
@@ -160,7 +185,10 @@ pub fn compute_cgm_vce(
 
     if cfg.correction == SmallSampleCorrection::MinCluster {
         if min_clusters < 2 {
-            return Err(VceError::InsufficientClusters { mask: 1, n_clusters: min_clusters });
+            return Err(VceError::InsufficientClusters {
+                mask: 1,
+                n_clusters: min_clusters,
+            });
         }
         let scale = ((min_clusters as f64) / ((min_clusters - 1) as f64)) * dof_factor;
         for r in 0..d {
@@ -371,7 +399,11 @@ mod tests {
         jac[(1, 0)] = 0.1;
 
         for corr in [SmallSampleCorrection::None, SmallSampleCorrection::PerTerm] {
-            let cfg = CgmConfig { correction: corr, df_absorbed: 2, enforce_psd: false };
+            let cfg = CgmConfig {
+                correction: corr,
+                df_absorbed: 2,
+                enforce_psd: false,
+            };
             let v_u = compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[&u], &cfg).unwrap();
             let v_t = compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[&t], &cfg).unwrap();
             let v_ut = compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[&inter], &cfg).unwrap();
@@ -435,7 +467,9 @@ mod tests {
         let c01: Vec<u32> = (0..n).map(|i| c0[i] * 100 + c1[i]).collect();
         let c02: Vec<u32> = (0..n).map(|i| c0[i] * 100 + c2[i]).collect();
         let c12: Vec<u32> = (0..n).map(|i| c1[i] * 100 + c2[i]).collect();
-        let c012: Vec<u32> = (0..n).map(|i| c0[i] * 10_000 + c1[i] * 100 + c2[i]).collect();
+        let c012: Vec<u32> = (0..n)
+            .map(|i| c0[i] * 10_000 + c1[i] * 100 + c2[i])
+            .collect();
 
         let mut scores = Mat::<f64>::zeros(n, 1);
         for i in 0..n {
@@ -450,8 +484,13 @@ mod tests {
             enforce_psd: false,
         };
 
-        let one = |cl: &[u32]| compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[cl], &cfg).unwrap().vcov[(0, 0)];
-        let manual = one(&c0) + one(&c1) + one(&c2) - one(&c01) - one(&c02) - one(&c12) + one(&c012);
+        let one = |cl: &[u32]| {
+            compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[cl], &cfg)
+                .unwrap()
+                .vcov[(0, 0)]
+        };
+        let manual =
+            one(&c0) + one(&c1) + one(&c2) - one(&c01) - one(&c02) - one(&c12) + one(&c012);
         let v3 = compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[&c0, &c1, &c2], &cfg).unwrap();
 
         assert_eq!(v3.cluster_counts, vec![10, 6, 8]);

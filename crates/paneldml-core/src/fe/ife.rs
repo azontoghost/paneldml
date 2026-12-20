@@ -11,15 +11,26 @@ const DEFAULT_MAX_MATRIX_CELLS: usize = 100_000_000;
 #[derive(Debug, Error)]
 pub enum IfeError {
     #[error("input length mismatch ({field}): expected {expected}, got {actual}")]
-    LengthMismatch { field: &'static str, expected: usize, actual: usize },
-    #[error("panel requires at least 2 units and 2 time periods for IFE (got N={n_units}, T={n_times})")]
+    LengthMismatch {
+        field: &'static str,
+        expected: usize,
+        actual: usize,
+    },
+    #[error(
+        "panel requires at least 2 units and 2 time periods for IFE (got N={n_units}, T={n_times})"
+    )]
     InsufficientPanelDimensions { n_units: usize, n_times: usize },
     #[error("duplicate (unit_id={unit}, time_id={time}) observation encountered in IFE panel")]
     DuplicatePanelCell { unit: u32, time: u32 },
     #[error("dense N x T working matrix ({cells} cells) exceeds max_matrix_cells ({limit})")]
     MatrixTooLarge { cells: usize, limit: usize },
-    #[error("requested factor rank {requested} exceeds maximum identifiable rank {max_identifiable}")]
-    InvalidRank { requested: usize, max_identifiable: usize },
+    #[error(
+        "requested factor rank {requested} exceeds maximum identifiable rank {max_identifiable}"
+    )]
+    InvalidRank {
+        requested: usize,
+        max_identifiable: usize,
+    },
     #[error("HDFE additive pre-absorption failed: {0}")]
     Hdfe(#[from] HdfeError),
     #[error("clustered VCE estimation failed: {0}")]
@@ -157,10 +168,18 @@ impl IfeAbsorber {
             });
         }
 
-        let unique_u: Vec<u32> =
-            unit_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
-        let unique_t: Vec<u32> =
-            time_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
+        let unique_u: Vec<u32> = unit_id
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let unique_t: Vec<u32> = time_id
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
 
         let n_units = unique_u.len();
         let n_times = unique_t.len();
@@ -170,13 +189,22 @@ impl IfeAbsorber {
 
         let cells = n_units.saturating_mul(n_times);
         if cells > max_matrix_cells {
-            return Err(IfeError::MatrixTooLarge { cells, limit: max_matrix_cells });
+            return Err(IfeError::MatrixTooLarge {
+                cells,
+                limit: max_matrix_cells,
+            });
         }
 
-        let unit_to_idx: HashMap<u32, usize> =
-            unique_u.into_iter().enumerate().map(|(i, id)| (id, i)).collect();
-        let time_to_idx: HashMap<u32, usize> =
-            unique_t.into_iter().enumerate().map(|(t, id)| (id, t)).collect();
+        let unit_to_idx: HashMap<u32, usize> = unique_u
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| (id, i))
+            .collect();
+        let time_to_idx: HashMap<u32, usize> = unique_t
+            .into_iter()
+            .enumerate()
+            .map(|(t, id)| (id, t))
+            .collect();
 
         let mut obs_u = Vec::with_capacity(n);
         let mut obs_t = Vec::with_capacity(n);
@@ -187,7 +215,10 @@ impl IfeAbsorber {
             let ti = time_to_idx[&time_id[i]];
             let pos = ui * n_times + ti;
             if observed_mask[pos] {
-                return Err(IfeError::DuplicatePanelCell { unit: unit_id[i], time: time_id[i] });
+                return Err(IfeError::DuplicatePanelCell {
+                    unit: unit_id[i],
+                    time: time_id[i],
+                });
             }
             observed_mask[pos] = true;
             obs_u.push(ui);
@@ -236,7 +267,10 @@ impl IfeAbsorber {
         match cfg.rank {
             RankSelection::Fixed(r) => {
                 if r > max_ident {
-                    return Err(IfeError::InvalidRank { requested: r, max_identifiable: max_ident });
+                    return Err(IfeError::InvalidRank {
+                        requested: r,
+                        max_identifiable: max_ident,
+                    });
                 }
                 Ok(r)
             }
@@ -254,7 +288,13 @@ impl IfeAbsorber {
                     let mat = if self.is_balanced {
                         self.scatter_zero_filled(w)
                     } else {
-                        self.complete_matrix_em(w, r_max, cfg.em_max_iter.min(40), cfg.em_tol.max(1e-5))?.0
+                        self.complete_matrix_em(
+                            w,
+                            r_max,
+                            cfg.em_max_iter.min(40),
+                            cfg.em_tol.max(1e-5),
+                        )?
+                        .0
                     };
 
                     let eigvals = dual_gram_eigenvalues(mat.as_ref())?;
@@ -317,7 +357,10 @@ impl IfeAbsorber {
         }
         let max_ident = self.n_units.min(self.n_times).saturating_sub(1);
         if rank > max_ident {
-            return Err(IfeError::InvalidRank { requested: rank, max_identifiable: max_ident });
+            return Err(IfeError::InvalidRank {
+                requested: rank,
+                max_identifiable: max_ident,
+            });
         }
 
         if rank == 0 {
@@ -340,7 +383,8 @@ impl IfeAbsorber {
             self.complete_matrix_em(w, rank, em_max_iter, em_tol)?
         };
 
-        let (loadings, factors, singular_values) = dual_aspect_truncated_svd(completed.as_ref(), rank)?;
+        let (loadings, factors, singular_values) =
+            dual_aspect_truncated_svd(completed.as_ref(), rank)?;
 
         let mut fitted = Vec::with_capacity(self.n_obs);
         let mut residuals = Vec::with_capacity(self.n_obs);
@@ -420,7 +464,12 @@ impl IfeAbsorber {
                 if obs_list.is_empty() {
                     continue;
                 }
-                project_group_onto_basis_perp(&mut cur, obs_list, |obs_idx| self.obs_t[obs_idx], factors);
+                project_group_onto_basis_perp(
+                    &mut cur,
+                    obs_list,
+                    |obs_idx| self.obs_t[obs_idx],
+                    factors,
+                );
             }
 
             // 2. Project out time-specific linear combinations of loadings lambda_i (M_Lambda^Omega).
@@ -428,7 +477,12 @@ impl IfeAbsorber {
                 if obs_list.is_empty() {
                     continue;
                 }
-                project_group_onto_basis_perp(&mut cur, obs_list, |obs_idx| self.obs_u[obs_idx], loadings);
+                project_group_onto_basis_perp(
+                    &mut cur,
+                    obs_list,
+                    |obs_idx| self.obs_u[obs_idx],
+                    loadings,
+                );
             }
 
             let diff_norm = cur
@@ -503,7 +557,11 @@ impl IfeAbsorber {
             u_cnt[self.obs_u[i]] += 1;
         }
         for ui in 0..self.n_units {
-            let fill = if u_cnt[ui] > 0 { u_sum[ui] / (u_cnt[ui] as f64) } else { global_mean };
+            let fill = if u_cnt[ui] > 0 {
+                u_sum[ui] / (u_cnt[ui] as f64)
+            } else {
+                global_mean
+            };
             for ti in 0..self.n_times {
                 if !self.observed_mask[ui * self.n_times + ti] {
                     mat[(ui, ti)] = fill;
@@ -559,13 +617,25 @@ pub fn estimate_bai_ife_slope(
 ) -> Result<BaiIfeResult, IfeError> {
     let n = y.len();
     if d.len() != n {
-        return Err(IfeError::LengthMismatch { field: "d", expected: n, actual: d.len() });
+        return Err(IfeError::LengthMismatch {
+            field: "d",
+            expected: n,
+            actual: d.len(),
+        });
     }
     if unit_id.len() != n {
-        return Err(IfeError::LengthMismatch { field: "unit_id", expected: n, actual: unit_id.len() });
+        return Err(IfeError::LengthMismatch {
+            field: "unit_id",
+            expected: n,
+            actual: unit_id.len(),
+        });
     }
     if time_id.len() != n {
-        return Err(IfeError::LengthMismatch { field: "time_id", expected: n, actual: time_id.len() });
+        return Err(IfeError::LengthMismatch {
+            field: "time_id",
+            expected: n,
+            actual: time_id.len(),
+        });
     }
 
     // Step 1: Optionally pre-absorb additive two-way fixed effects.
@@ -587,7 +657,10 @@ pub fn estimate_bai_ife_slope(
     let rank = match ife_cfg.rank {
         RankSelection::Fixed(r) => {
             if r > max_ident {
-                return Err(IfeError::InvalidRank { requested: r, max_identifiable: max_ident });
+                return Err(IfeError::InvalidRank {
+                    requested: r,
+                    max_identifiable: max_ident,
+                });
             }
             r
         }
@@ -606,8 +679,11 @@ pub fn estimate_bai_ife_slope(
                 max_iter.min(40),
                 tol.max(1e-6),
             )?;
-            let w_prelim: Vec<f64> =
-                y_work.iter().zip(&d_work).map(|(&yi, &di)| yi - theta_prelim * di).collect();
+            let w_prelim: Vec<f64> = y_work
+                .iter()
+                .zip(&d_work)
+                .map(|(&yi, &di)| yi - theta_prelim * di)
+                .collect();
             absorber.select_rank(&w_prelim, ife_cfg)?
         }
     };
@@ -626,8 +702,11 @@ pub fn estimate_bai_ife_slope(
 
     // Step 4: Construct tangent-space orthogonalized treatment D_perp = M_Lambda D M_F
     // and Neyman-orthogonal scores psi_{it} = D_{perp,it} * eps_hat_{it}.
-    let d_perp =
-        absorber.project_tangent_perp(&d_work, decomp.loadings.as_ref(), decomp.factors.as_ref())?;
+    let d_perp = absorber.project_tangent_perp(
+        &d_work,
+        decomp.loadings.as_ref(),
+        decomp.factors.as_ref(),
+    )?;
     let residuals = decomp.residuals.clone();
 
     let ss_d_perp: f64 = d_perp.iter().map(|&v| v * v).sum();
@@ -647,22 +726,33 @@ pub fn estimate_bai_ife_slope(
     let mut jac_mat = Mat::<f64>::zeros(1, 1);
     jac_mat[(0, 0)] = jacobian;
 
-    let eff_clusters: Vec<&[u32]> =
-        if clusters.is_empty() { vec![unit_id] } else { clusters.to_vec() };
+    let eff_clusters: Vec<&[u32]> = if clusters.is_empty() {
+        vec![unit_id]
+    } else {
+        clusters.to_vec()
+    };
     let vce_meta = compute_cgm_vce(score_mat.as_ref(), jac_mat.as_ref(), &eff_clusters, vce_cfg)?;
     let se = vce_meta.se[0];
 
     let theta_uncorrected = theta;
     let (theta_final, jackknife_bias) = if ife_cfg.jackknife_bias_correct {
-        let unique_t: Vec<u32> =
-            time_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
+        let unique_t: Vec<u32> = time_id
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
         if unique_t.len() >= 4 {
             let t_cut = unique_t[unique_t.len() / 2];
             let idx_h1: Vec<usize> = (0..n).filter(|&i| time_id[i] < t_cut).collect();
             let idx_h2: Vec<usize> = (0..n).filter(|&i| time_id[i] >= t_cut).collect();
             if let (Ok(t1), Ok(t2)) = (
-                estimate_half_panel_slope(y, d, unit_id, time_id, &idx_h1, rank, ife_cfg, max_iter, tol),
-                estimate_half_panel_slope(y, d, unit_id, time_id, &idx_h2, rank, ife_cfg, max_iter, tol),
+                estimate_half_panel_slope(
+                    y, d, unit_id, time_id, &idx_h1, rank, ife_cfg, max_iter, tol,
+                ),
+                estimate_half_panel_slope(
+                    y, d, unit_id, time_id, &idx_h2, rank, ife_cfg, max_iter, tol,
+                ),
             ) {
                 let theta_jk = 2.0 * theta_uncorrected - 0.5 * (t1 + t2);
                 (theta_jk, theta_uncorrected - theta_jk)
@@ -759,7 +849,11 @@ fn run_alternating_fixed_rank(
     let mut theta = num / den;
 
     if rank == 0 {
-        let w: Vec<f64> = y_work.iter().zip(d_work).map(|(&yi, &di)| yi - theta * di).collect();
+        let w: Vec<f64> = y_work
+            .iter()
+            .zip(d_work)
+            .map(|(&yi, &di)| yi - theta * di)
+            .collect();
         let decomp = absorber.decompose_fixed_rank(&w, 0, em_max_iter, em_tol)?;
         return Ok((theta, 1, true, decomp));
     }
@@ -1009,7 +1103,11 @@ fn choose_rank_from_spectrum(
             }
             let mu_0 = total_ss / min_nt.ln().max(1.0);
             let mut best_k = 0usize;
-            let mut best_er = if eigvals[0] > 1e-30 { mu_0 / eigvals[0] } else { f64::INFINITY };
+            let mut best_er = if eigvals[0] > 1e-30 {
+                mu_0 / eigvals[0]
+            } else {
+                f64::INFINITY
+            };
 
             let k_lim = r_max.min(m.saturating_sub(1));
             for k in 1..=k_lim {
@@ -1054,7 +1152,11 @@ fn balanced_tangent_perp(
     for k in 0..r {
         ftf_reg[(k, k)] += 1e-12;
     }
-    let coef_f = ftf_reg.partial_piv_lu().solve(vf.transpose()).transpose().to_owned();
+    let coef_f = ftf_reg
+        .partial_piv_lu()
+        .solve(vf.transpose())
+        .transpose()
+        .to_owned();
 
     let mut w = Mat::<f64>::zeros(n_u, n_t);
     for i in 0..n_u {
@@ -1174,7 +1276,11 @@ mod tests {
             let dec = abs.decompose_fixed_rank(&w, 2, 100, 1e-8).unwrap();
 
             // Exact low-rank reconstruction on noiseless matrix.
-            let max_err = dec.residuals.iter().map(|r| r.abs()).fold(0.0_f64, f64::max);
+            let max_err = dec
+                .residuals
+                .iter()
+                .map(|r| r.abs())
+                .fold(0.0_f64, f64::max);
             assert!(max_err < 1e-10, "N={n_u}, T={n_t}: max_err = {max_err}");
 
             // Verify canonical normalization F^T F / T = I_2.
@@ -1224,7 +1330,11 @@ mod tests {
             RankSelection::BaiNgIcp2 { max_rank: 5 },
             RankSelection::EigenvalueRatio { max_rank: 5 },
         ] {
-            let cfg = IfeConfig { rank: rule, absorb_additive_twfe: true, ..Default::default() };
+            let cfg = IfeConfig {
+                rank: rule,
+                absorb_additive_twfe: true,
+                ..Default::default()
+            };
             let res = estimate_bai_ife_slope(
                 &y,
                 &d,
@@ -1298,7 +1408,11 @@ mod tests {
 
         assert_eq!(res.rank, 1);
         assert!(res.decomposition.em_iterations > 0);
-        assert!((res.theta - theta_true).abs() < 0.10, "unbalanced IFE theta = {}", res.theta);
+        assert!(
+            (res.theta - theta_true).abs() < 0.10,
+            "unbalanced IFE theta = {}",
+            res.theta
+        );
     }
 
     #[test]
@@ -1351,6 +1465,10 @@ mod tests {
 
         assert!((res.theta_uncorrected - res.theta - res.jackknife_bias).abs() < 1e-12);
         assert!(res.jackknife_bias.is_finite() && res.jackknife_bias.abs() > 0.0);
-        assert!((res.theta - theta_true).abs() < 0.15, "jk theta = {}", res.theta);
+        assert!(
+            (res.theta - theta_true).abs() < 0.15,
+            "jk theta = {}",
+            res.theta
+        );
     }
 }

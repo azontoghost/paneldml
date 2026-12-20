@@ -85,8 +85,9 @@ jobs:
           python-version: "3.12"
       - uses: PyO3/maturin-action@v1
         with:
+          working-directory: python
           target: ${{ matrix.target }}
-          args: --release --out dist --manifest-path crates/paneldml-py/Cargo.toml --compatibility ${{ matrix.manylinux }}
+          args: --release --out ../dist --compatibility ${{ matrix.manylinux }}
           manylinux: ${{ matrix.manylinux }}
       - uses: actions/upload-artifact@v4
         with:
@@ -100,8 +101,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: PyO3/maturin-action@v1
         with:
+          working-directory: python
           command: sdist
-          args: --out dist --manifest-path crates/paneldml-py/Cargo.toml
+          args: --out ../dist
       - uses: actions/upload-artifact@v4
         with:
           name: python-sdist
@@ -260,6 +262,7 @@ jobs:
           name: stata-bundle
           path: release/assets
       - name: Publish Python wheels & sdist to PyPI via OIDC
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: release/pypi

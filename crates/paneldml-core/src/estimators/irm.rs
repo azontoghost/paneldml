@@ -32,33 +32,23 @@ pub enum IrmError {
 
 /// Compile-time enforcement: nonlinear binary-treatment IRM forbids linear Within demeaning
 /// (which breaks binary support D in {0, 1}). Only Mundlak/CRE augmentation or None is valid.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IrmFeStrategy {
     None,
+    #[default]
     Cre,
 }
 
-impl Default for IrmFeStrategy {
-    fn default() -> Self {
-        Self::Cre
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IrmEstimand {
     /// Full AIPW score: requires g0_hat, g1_hat, and m_hat.
+    #[default]
     Ate,
     /// ATT score: skips g1_hat completely (halves outcome-learner runtime).
     Att,
 }
 
 pub type IrmTarget = IrmEstimand;
-
-impl Default for IrmEstimand {
-    fn default() -> Self {
-        Self::Ate
-    }
-}
 
 #[derive(Debug, Clone)]
 pub struct IrmConfig {
@@ -77,7 +67,11 @@ impl Default for IrmConfig {
         Self {
             fe_strategy: IrmFeStrategy::Cre,
             estimand: IrmEstimand::Ate,
-            resampling: ResamplingStrategy::TwoWayKFold { k_unit: 5, k_time: 5, embargo: 0 },
+            resampling: ResamplingStrategy::TwoWayKFold {
+                k_unit: 5,
+                k_time: 5,
+                embargo: 0,
+            },
             vce: CgmConfig::default(),
             n_reps: 1,
             trimming_threshold: 0.01,
@@ -184,7 +178,9 @@ where
         let folds = generate_folds(panel.unit_id, panel.time_id, cfg.resampling, rep_seed)?;
         let mut fold_preds = Vec::with_capacity(folds.len());
         for fold in folds {
-            fold_preds.push(eval_irm_fold_sequential(panel, fold, ml_g0, ml_g1, ml_m, cfg)?);
+            fold_preds.push(eval_irm_fold_sequential(
+                panel, fold, ml_g0, ml_g1, ml_m, cfg,
+            )?);
         }
         reps.push(assemble_irm_rep(panel, fold_preds, &clusters, cfg)?);
     }
@@ -226,7 +222,8 @@ where
 {
     let x_tr = build_irm_features(panel, &fold.train_idx, cfg.fe_strategy);
     let x_te = build_irm_features(panel, &fold.test_idx, cfg.fe_strategy);
-    let (x0, y0, x1, y1, d_tr) = split_treated_control(panel, &fold.train_idx, x_tr.as_ref(), fold.fold_id)?;
+    let (x0, y0, x1, y1, d_tr) =
+        split_treated_control(panel, &fold.train_idx, x_tr.as_ref(), fold.fold_id)?;
     let n_te = fold.test_idx.len();
 
     let mut m_raw = vec![0.0_f64; n_te];
@@ -247,7 +244,12 @@ where
             rm?;
             rg0?;
             rg1?;
-            Ok(IrmFoldPreds { test_idx: fold.test_idx, g0_hat, g1_hat: Some(g1_hat), m_raw })
+            Ok(IrmFoldPreds {
+                test_idx: fold.test_idx,
+                g0_hat,
+                g1_hat: Some(g1_hat),
+                m_raw,
+            })
         }
         IrmEstimand::Att => {
             let (rm, rg0) = rayon::join(
@@ -256,7 +258,12 @@ where
             );
             rm?;
             rg0?;
-            Ok(IrmFoldPreds { test_idx: fold.test_idx, g0_hat, g1_hat: None, m_raw })
+            Ok(IrmFoldPreds {
+                test_idx: fold.test_idx,
+                g0_hat,
+                g1_hat: None,
+                m_raw,
+            })
         }
     }
 }
@@ -276,7 +283,8 @@ where
 {
     let x_tr = build_irm_features(panel, &fold.train_idx, cfg.fe_strategy);
     let x_te = build_irm_features(panel, &fold.test_idx, cfg.fe_strategy);
-    let (x0, y0, x1, y1, d_tr) = split_treated_control(panel, &fold.train_idx, x_tr.as_ref(), fold.fold_id)?;
+    let (x0, y0, x1, y1, d_tr) =
+        split_treated_control(panel, &fold.train_idx, x_tr.as_ref(), fold.fold_id)?;
     let n_te = fold.test_idx.len();
 
     let mut m_raw = vec![0.0_f64; n_te];
@@ -292,7 +300,12 @@ where
         None
     };
 
-    Ok(IrmFoldPreds { test_idx: fold.test_idx, g0_hat, g1_hat, m_raw })
+    Ok(IrmFoldPreds {
+        test_idx: fold.test_idx,
+        g0_hat,
+        g1_hat,
+        m_raw,
+    })
 }
 
 fn split_treated_control(
@@ -392,14 +405,18 @@ fn assemble_irm_rep(
 ) -> Result<IrmRepResult, IrmError> {
     let n = panel.n_obs();
     let mut g0_hat = vec![0.0_f64; n];
-    let mut g1_hat = if cfg.estimand == IrmEstimand::Ate { Some(vec![0.0_f64; n]) } else { None };
+    let mut g1_hat = if cfg.estimand == IrmEstimand::Ate {
+        Some(vec![0.0_f64; n])
+    } else {
+        None
+    };
     let mut m_raw = vec![0.0_f64; n];
 
     for fp in fold_preds {
         for (pos, &row) in fp.test_idx.iter().enumerate() {
             g0_hat[row] = fp.g0_hat[pos];
             m_raw[row] = fp.m_raw[pos];
-            if let (Some(ref mut dst), Some(ref src)) = (g1_hat.as_mut(), fp.g1_hat.as_ref()) {
+            if let (Some(ref mut dst), Some(src)) = (g1_hat.as_mut(), fp.g1_hat.as_ref()) {
                 dst[row] = src[pos];
             }
         }
@@ -441,7 +458,10 @@ fn assemble_irm_rep(
             }
             .max(1e-12);
             let w0_norm = if cfg.normalize_ipw {
-                (0..n).map(|i| (1.0 - panel.d[i]) / (1.0 - m_clip[i])).sum::<f64>() / (n as f64)
+                (0..n)
+                    .map(|i| (1.0 - panel.d[i]) / (1.0 - m_clip[i]))
+                    .sum::<f64>()
+                    / (n as f64)
             } else {
                 1.0
             }
@@ -540,10 +560,16 @@ fn aggregate_irm_reps(mut reps: Vec<IrmRepResult>, n_obs: usize) -> IrmResult {
     let mut thetas: Vec<f64> = reps.iter().map(|r| r.theta).collect();
     thetas.sort_by(|a, b| a.total_cmp(b));
     let m = thetas.len();
-    let theta_med = if m % 2 == 1 { thetas[m / 2] } else { 0.5 * (thetas[m / 2 - 1] + thetas[m / 2]) };
+    let theta_med = if m % 2 == 1 {
+        thetas[m / 2]
+    } else {
+        0.5 * (thetas[m / 2 - 1] + thetas[m / 2])
+    };
 
-    let mut adj_vars: Vec<f64> =
-        reps.iter().map(|r| r.variance + (r.theta - theta_med).powi(2)).collect();
+    let mut adj_vars: Vec<f64> = reps
+        .iter()
+        .map(|r| r.variance + (r.theta - theta_med).powi(2))
+        .collect();
     adj_vars.sort_by(|a, b| a.total_cmp(b));
     let var_med = if m % 2 == 1 {
         adj_vars[m / 2]
@@ -555,7 +581,11 @@ fn aggregate_irm_reps(mut reps: Vec<IrmRepResult>, n_obs: usize) -> IrmResult {
     let best_idx = reps
         .iter()
         .enumerate()
-        .min_by(|(_, a), (_, b)| (a.theta - theta_med).abs().total_cmp(&(b.theta - theta_med).abs()))
+        .min_by(|(_, a), (_, b)| {
+            (a.theta - theta_med)
+                .abs()
+                .total_cmp(&(b.theta - theta_med).abs())
+        })
         .map_or(0, |(idx, _)| idx);
 
     let rep = &reps[best_idx];
@@ -656,7 +686,8 @@ mod tests {
                     att_true_sum += cate;
                     att_cnt += 1;
                 }
-                let yi = 0.8 * x1 + 0.5 * x2 + 0.5 * unit_x[i] + di * cate + rng.gen_range(-0.4..0.4);
+                let yi =
+                    0.8 * x1 + 0.5 * x2 + 0.5 * unit_x[i] + di * cate + rng.gen_range(-0.4..0.4);
                 d.push(di);
                 y.push(yi);
             }
@@ -675,7 +706,9 @@ mod tests {
             clusters: vec![&u],
         };
         let ml_g = RidgeLearner::new(1e-2).unwrap();
-        let ml_m = ClippedLinearPropensity { inner: RidgeLearner::new(1e-2).unwrap() };
+        let ml_m = ClippedLinearPropensity {
+            inner: RidgeLearner::new(1e-2).unwrap(),
+        };
 
         let cfg_ate = IrmConfig {
             fe_strategy: IrmFeStrategy::Cre,
@@ -687,10 +720,21 @@ mod tests {
         let par_ate = fit_irm_parallel(&panel, &ml_g, &ml_g, &ml_m, &cfg_ate).unwrap();
         let seq_ate = fit_irm_sequential(&panel, &ml_g, &ml_g, &ml_m, &cfg_ate).unwrap();
         assert!((par_ate.theta - seq_ate.theta).abs() < 1e-12);
-        assert!((par_ate.theta - ate_true).abs() < 0.15, "ate={} true={ate_true}", par_ate.theta);
+        assert!(
+            (par_ate.theta - ate_true).abs() < 0.15,
+            "ate={} true={ate_true}",
+            par_ate.theta
+        );
 
-        let cfg_att = IrmConfig { estimand: IrmEstimand::Att, ..cfg_ate };
+        let cfg_att = IrmConfig {
+            estimand: IrmEstimand::Att,
+            ..cfg_ate
+        };
         let par_att = fit_irm_parallel(&panel, &ml_g, &ml_g, &ml_m, &cfg_att).unwrap();
-        assert!((par_att.theta - att_true).abs() < 0.18, "att={} true={att_true}", par_att.theta);
+        assert!(
+            (par_att.theta - att_true).abs() < 0.18,
+            "att={} true={att_true}",
+            par_att.theta
+        );
     }
 }

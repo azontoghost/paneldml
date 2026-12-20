@@ -7,7 +7,11 @@ pub enum DataError {
     #[error("panel requires at least {min_obs} observations, got {actual}")]
     TooFewObservations { min_obs: usize, actual: usize },
     #[error("length mismatch for '{field}': expected {expected}, got {actual}")]
-    LengthMismatch { field: &'static str, expected: usize, actual: usize },
+    LengthMismatch {
+        field: &'static str,
+        expected: usize,
+        actual: usize,
+    },
     #[error("non-finite value (NaN or Inf) encountered in '{field}' at row {row}")]
     NonFiniteValue { field: &'static str, row: usize },
     #[error("row index {index} out of bounds for panel with {n_obs} observations")]
@@ -60,17 +64,32 @@ impl<'a> PanelView<'a> {
     pub fn validate_shapes(&self) -> Result<(), DataError> {
         let n = self.y.len();
         if n < 4 {
-            return Err(DataError::TooFewObservations { min_obs: 4, actual: n });
+            return Err(DataError::TooFewObservations {
+                min_obs: 4,
+                actual: n,
+            });
         }
         if self.d.len() != n {
-            return Err(DataError::LengthMismatch { field: "d", expected: n, actual: self.d.len() });
+            return Err(DataError::LengthMismatch {
+                field: "d",
+                expected: n,
+                actual: self.d.len(),
+            });
         }
         if self.x.nrows() != n {
-            return Err(DataError::LengthMismatch { field: "x", expected: n, actual: self.x.nrows() });
+            return Err(DataError::LengthMismatch {
+                field: "x",
+                expected: n,
+                actual: self.x.nrows(),
+            });
         }
         if let Some(z) = self.z {
             if z.nrows() != n {
-                return Err(DataError::LengthMismatch { field: "z", expected: n, actual: z.nrows() });
+                return Err(DataError::LengthMismatch {
+                    field: "z",
+                    expected: n,
+                    actual: z.nrows(),
+                });
             }
         }
         if self.unit_id.len() != n {
@@ -150,7 +169,10 @@ impl<'a> PanelView<'a> {
         let n = self.n_obs();
         let m = rows.len();
         if m < 4 {
-            return Err(DataError::TooFewObservations { min_obs: 4, actual: m });
+            return Err(DataError::TooFewObservations {
+                min_obs: 4,
+                actual: m,
+            });
         }
         if let Some(oy) = override_y {
             if oy.len() != m {
@@ -169,10 +191,16 @@ impl<'a> PanelView<'a> {
         let p = self.x.ncols();
         let mut x = Mat::<f64>::zeros(m, p);
         let mut z = self.z.map(|zm| Mat::<f64>::zeros(m, zm.ncols()));
-        let mut fe_groups: Vec<Vec<u32>> =
-            self.fe_groups.iter().map(|_| Vec::with_capacity(m)).collect();
-        let mut clusters: Vec<Vec<u32>> =
-            self.clusters.iter().map(|_| Vec::with_capacity(m)).collect();
+        let mut fe_groups: Vec<Vec<u32>> = self
+            .fe_groups
+            .iter()
+            .map(|_| Vec::with_capacity(m))
+            .collect();
+        let mut clusters: Vec<Vec<u32>> = self
+            .clusters
+            .iter()
+            .map(|_| Vec::with_capacity(m))
+            .collect();
 
         for (pos, &r) in rows.iter().enumerate() {
             if r >= n {
@@ -199,7 +227,16 @@ impl<'a> PanelView<'a> {
             }
         }
 
-        Ok(OwnedPanel { y, d, x, z, unit_id, time_id, fe_groups, clusters })
+        Ok(OwnedPanel {
+            y,
+            d,
+            x,
+            z,
+            unit_id,
+            time_id,
+            fe_groups,
+            clusters,
+        })
     }
 }
 
@@ -260,7 +297,9 @@ mod tests {
         view.validate_strict().unwrap();
         assert_eq!(view.effective_clusters().len(), 1);
 
-        let sub = view.subset_rows(&[0, 1, 3, 4], Some(&[10.0, 20.0, 30.0, 40.0])).unwrap();
+        let sub = view
+            .subset_rows(&[0, 1, 3, 4], Some(&[10.0, 20.0, 30.0, 40.0]))
+            .unwrap();
         let sub_view = sub.as_view();
         sub_view.validate_strict().unwrap();
         assert_eq!(sub_view.n_obs(), 4);

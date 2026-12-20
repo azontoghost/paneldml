@@ -14,7 +14,11 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum CoreError {
     #[error("dimension mismatch in learner ({context}): expected {expected}, got {actual}")]
-    DimensionMismatch { context: &'static str, expected: usize, actual: usize },
+    DimensionMismatch {
+        context: &'static str,
+        expected: usize,
+        actual: usize,
+    },
     #[error("insufficient training samples ({actual}); need at least {min_required}")]
     InsufficientSamples { actual: usize, min_required: usize },
     #[error("invalid learner hyperparameter '{param}': {reason}")]
@@ -98,7 +102,10 @@ pub struct RidgeLearner {
 
 impl Default for RidgeLearner {
     fn default() -> Self {
-        Self { lambda: 1e-2, standardize: true }
+        Self {
+            lambda: 1e-2,
+            standardize: true,
+        }
     }
 }
 
@@ -110,7 +117,10 @@ impl RidgeLearner {
                 reason: format!("must be finite and non-negative, got {lambda}"),
             });
         }
-        Ok(Self { lambda, standardize: true })
+        Ok(Self {
+            lambda,
+            standardize: true,
+        })
     }
 }
 
@@ -130,7 +140,10 @@ impl NuisanceLearner for RidgeLearner {
         let n_te = x_test.nrows();
 
         if n_tr < 2 {
-            return Err(CoreError::InsufficientSamples { actual: n_tr, min_required: 2 });
+            return Err(CoreError::InsufficientSamples {
+                actual: n_tr,
+                min_required: 2,
+            });
         }
         if y_train.len() != n_tr {
             return Err(CoreError::DimensionMismatch {
@@ -243,7 +256,9 @@ mod tests {
 
         let learner = RidgeLearner::new(1e-8).unwrap();
         let mut preds = vec![0.0_f64; n];
-        learner.fit_predict(x.as_ref(), &y, x.as_ref(), &mut preds).unwrap();
+        learner
+            .fit_predict(x.as_ref(), &y, x.as_ref(), &mut preds)
+            .unwrap();
         for i in 0..n {
             assert!((preds[i] - y[i]).abs() < 1e-6);
         }

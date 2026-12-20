@@ -72,7 +72,9 @@ impl NuisanceLearner for RLearnerBridge {
             .map_err(|e| CoreError::HostCallback(e.to_string()))?;
 
         let preds = pred_robj.as_real_slice().ok_or_else(|| {
-            CoreError::HostCallback("R learner callback did not return a numeric double vector.".into())
+            CoreError::HostCallback(
+                "R learner callback did not return a numeric double vector.".into(),
+            )
         })?;
         if preds.len() != out_pred.len() {
             return Err(CoreError::HostCallback(format!(
@@ -233,9 +235,21 @@ pub fn fit_plpr_r(
         min_clusters = hac_groups;
     }
 
-    let t_stat = if se_final > 0.0 { theta_final / se_final } else { f64::NAN };
-    let y_hat: Vec<f64> = y.iter().zip(&rep.y_tilde).map(|(&yi, &yt)| yi - yt).collect();
-    let d_hat: Vec<f64> = d.iter().zip(&rep.d_tilde).map(|(&di, &dt)| di - dt).collect();
+    let t_stat = if se_final > 0.0 {
+        theta_final / se_final
+    } else {
+        f64::NAN
+    };
+    let y_hat: Vec<f64> = y
+        .iter()
+        .zip(&rep.y_tilde)
+        .map(|(&yi, &yt)| yi - yt)
+        .collect();
+    let d_hat: Vec<f64> = d
+        .iter()
+        .zip(&rep.d_tilde)
+        .map(|(&di, &dt)| di - dt)
+        .collect();
 
     Ok(list!(
         theta = theta_final,
@@ -400,8 +414,16 @@ pub fn fit_lpdml_r(
         let active_idx = &res.horizon_active_indices[h];
         let y_eval = &res.horizon_outcomes[h];
         let d_eval: Vec<f64> = active_idx.iter().map(|&idx| d[idx]).collect();
-        let y_hat: Vec<f64> = y_eval.iter().zip(&rep.y_tilde).map(|(&yv, &yt)| yv - yt).collect();
-        let d_hat: Vec<f64> = d_eval.iter().zip(&rep.d_tilde).map(|(&dv, &dt)| dv - dt).collect();
+        let y_hat: Vec<f64> = y_eval
+            .iter()
+            .zip(&rep.y_tilde)
+            .map(|(&yv, &yt)| yv - yt)
+            .collect();
+        let d_hat: Vec<f64> = d_eval
+            .iter()
+            .zip(&rep.d_tilde)
+            .map(|(&dv, &dt)| dv - dt)
+            .collect();
         let u_sub: Vec<i32> = active_idx.iter().map(|&idx| unit_id[idx]).collect();
         let t_sub: Vec<i32> = active_idx.iter().map(|&idx| time_id[idx]).collect();
         let cl_sub: Vec<Vec<i32>> = cluster_slices
@@ -440,7 +462,11 @@ pub fn fit_lpdml_r(
         influence = mat_to_rmatrix(&res.influence),
         crit_simultaneous = res.bootstrap.crit_simultaneous,
         joint_p_value = res.bootstrap.joint_p_value,
-        min_clusters = (if min_clusters == usize::MAX { 0 } else { min_clusters }) as i32,
+        min_clusters = (if min_clusters == usize::MAX {
+            0
+        } else {
+            min_clusters
+        }) as i32,
         horizons = List::from_values(horizon_states)
     ))
 }
@@ -463,7 +489,9 @@ pub fn wild_bootstrap_r(
     seed: i32,
 ) -> Result<List> {
     if n_boot < 10 {
-        return Err(Error::Other(format!("n_boot must be at least 10, got {n_boot}.")));
+        return Err(Error::Other(format!(
+            "n_boot must be at least 10, got {n_boot}."
+        )));
     }
     let inf_view = rmatrix_as_matref(&influence);
     let cluster_slices = extract_u32_id_list(&cluster_list)?;
@@ -593,8 +621,9 @@ pub fn ovb_sensitivity_contour_r(
         ..Default::default()
     };
 
-    let pts = sensitivity_contour_grid(y_tilde, d_tilde, &cluster_slices, grid_y, grid_d, &base_cfg)
-        .map_err(|e| Error::Other(e.to_string()))?;
+    let pts =
+        sensitivity_contour_grid(y_tilde, d_tilde, &cluster_slices, grid_y, grid_d, &base_cfg)
+            .map_err(|e| Error::Other(e.to_string()))?;
 
     let nrows = pts.len();
     let mat = RMatrix::new_matrix(nrows, 7, |r, c| match c {
@@ -803,7 +832,8 @@ pub fn fit_irm_r(
 
     let fe_raw = get_list_str(&config_list, "fe_strategy").unwrap_or_else(|_| "cre".into());
     let est_raw = get_list_str(&config_list, "estimand").unwrap_or_else(|_| "ate".into());
-    let resamp_raw = get_list_str(&config_list, "resampling").unwrap_or_else(|_| "unit_kfold".into());
+    let resamp_raw =
+        get_list_str(&config_list, "resampling").unwrap_or_else(|_| "unit_kfold".into());
     let k_unit = get_list_i32(&config_list, "k_unit").unwrap_or(5).max(2) as usize;
     let k_time = get_list_i32(&config_list, "k_time").unwrap_or(5).max(2) as usize;
     let embargo = get_list_i32(&config_list, "embargo").unwrap_or(0).max(0) as usize;
@@ -823,7 +853,11 @@ pub fn fit_irm_r(
     let fe_strategy = match fe_raw.as_str() {
         "none" => IrmFeStrategy::None,
         "cre" | "cre_twoway" => IrmFeStrategy::Cre,
-        other => return Err(Error::Other(format!("Unsupported IRM fe_strategy '{other}'."))),
+        other => {
+            return Err(Error::Other(format!(
+                "Unsupported IRM fe_strategy '{other}'."
+            )))
+        }
     };
     let estimand = match est_raw.as_str() {
         "ate" => IrmEstimand::Ate,
@@ -892,10 +926,13 @@ pub fn fit_staggered_did_r(
         clusters: vec![u_u32],
     };
 
-    let ctrl_raw = get_list_str(&config_list, "control_group").unwrap_or_else(|_| "not_yet_treated".into());
+    let ctrl_raw =
+        get_list_str(&config_list, "control_group").unwrap_or_else(|_| "not_yet_treated".into());
     let min_e = get_list_i32(&config_list, "min_event_time").unwrap_or(-4) as isize;
     let max_e = get_list_i32(&config_list, "max_event_time").unwrap_or(6) as isize;
-    let k_folds = get_list_i32(&config_list, "k_unit_folds").unwrap_or(4).max(2) as usize;
+    let k_folds = get_list_i32(&config_list, "k_unit_folds")
+        .unwrap_or(4)
+        .max(2) as usize;
     let n_boot = get_list_i32(&config_list, "n_boot").unwrap_or(1000).max(10) as usize;
     let weights_raw = get_list_str(&config_list, "weights").unwrap_or_else(|_| "mammen".into());
     let alpha = get_list_f64(&config_list, "alpha").unwrap_or(0.05);
@@ -935,7 +972,11 @@ pub fn fit_staggered_did_r(
     }
     .map_err(|e| Error::Other(e.to_string()))?;
 
-    let event_times: Vec<i32> = res.event_study.iter().map(|e| e.event_time as i32).collect();
+    let event_times: Vec<i32> = res
+        .event_study
+        .iter()
+        .map(|e| e.event_time as i32)
+        .collect();
     let event_att: Vec<f64> = res.event_study.iter().map(|e| e.att).collect();
     let event_se: Vec<f64> = res.event_study.iter().map(|e| e.se).collect();
     let pt_lower: Vec<f64> = res.event_study.iter().map(|e| e.pt_lower).collect();
@@ -1039,16 +1080,15 @@ fn build_rust_learner_r(spec: &str, seed: u64) -> Result<ElasticNetLearner> {
     .map_err(|e| Error::Other(e.to_string()))
 }
 
-fn resolve_hybrid_learner(
-    cb: Nullable<Function>,
-    spec: &str,
-    seed: u64,
-) -> Result<HybridRLearner> {
+fn resolve_hybrid_learner(cb: Nullable<Function>, spec: &str, seed: u64) -> Result<HybridRLearner> {
     match cb {
         Nullable::Null => {
             if spec == "rust_gbdt" {
-                let g = GbdtLearner::new(GbdtConfig { seed, ..Default::default() })
-                    .map_err(|e| Error::Other(e.to_string()))?;
+                let g = GbdtLearner::new(GbdtConfig {
+                    seed,
+                    ..Default::default()
+                })
+                .map_err(|e| Error::Other(e.to_string()))?;
                 Ok(HybridRLearner::Gbdt(g))
             } else {
                 Ok(HybridRLearner::Native(build_rust_learner_r(spec, seed)?))
@@ -1096,7 +1136,10 @@ pub(crate) fn extract_u32_id_list<'a>(list: &'a List) -> Result<Vec<&'a [u32]>> 
     let mut out = Vec::with_capacity(list.len());
     for (idx, (_, robj)) in list.iter().enumerate() {
         let s = robj.as_integer_slice().ok_or_else(|| {
-            Error::Other(format!("ID list element {} must be an integer vector.", idx + 1))
+            Error::Other(format!(
+                "ID list element {} must be an integer vector.",
+                idx + 1
+            ))
         })?;
         out.push(checked_i32_to_u32_slice(s, "group_id")?);
     }
@@ -1132,8 +1175,12 @@ pub(crate) fn parse_fe_strategy_r(raw: &str) -> Result<FeStrategy> {
     match raw {
         "none" => Ok(FeStrategy::None),
         "within" => Ok(FeStrategy::Within),
-        "cre" => Ok(FeStrategy::Cre { include_time_means: false }),
-        "cre_twoway" => Ok(FeStrategy::Cre { include_time_means: true }),
+        "cre" => Ok(FeStrategy::Cre {
+            include_time_means: false,
+        }),
+        "cre_twoway" => Ok(FeStrategy::Cre {
+            include_time_means: true,
+        }),
         "ife" => Ok(FeStrategy::None),
         other => Err(Error::Other(format!("Unknown fe_strategy '{other}'."))),
     }
@@ -1158,8 +1205,14 @@ pub(crate) fn parse_resampling_r(
     match raw {
         "unit_kfold" => Ok(ResamplingStrategy::UnitKFold { k_unit }),
         "block_time_kfold" => Ok(ResamplingStrategy::BlockTimeKFold { k_time, embargo }),
-        "two_way_kfold" => Ok(ResamplingStrategy::TwoWayKFold { k_unit, k_time, embargo }),
-        other => Err(Error::Other(format!("Unknown resampling scheme '{other}'."))),
+        "two_way_kfold" => Ok(ResamplingStrategy::TwoWayKFold {
+            k_unit,
+            k_time,
+            embargo,
+        }),
+        other => Err(Error::Other(format!(
+            "Unknown resampling scheme '{other}'."
+        ))),
     }
 }
 
@@ -1410,7 +1463,10 @@ pub fn conley_vce_r(
         Nullable::NotNull(t) => Some(checked_i32_to_u32_slice(t, "time_id")?.to_vec()),
         Nullable::Null => None,
     };
-    let cfg = ConleyConfig { cutoff_km, ..Default::default() };
+    let cfg = ConleyConfig {
+        cutoff_km,
+        ..Default::default()
+    };
     let res = compute_conley_vce(
         s_mat.as_ref(),
         j_mat.as_ref(),

@@ -17,14 +17,49 @@ cp -R "${ROOT_DIR}/crates/paneldml-core/Cargo.toml" "${ROOT_DIR}/crates/paneldml
 echo "[2/6] Syncing paneldml-r Rust sources..."
 cp -R "${ROOT_DIR}/crates/paneldml-r/src" "${R_RUST_DIR}/"
 
-echo "[3/6] Rewriting path dependency for standalone CRAN build..."
-sed -i.bak 's|path = "../paneldml-core"|path = "./paneldml-core"|g' "${R_RUST_DIR}/Cargo.toml"
-rm -f "${R_RUST_DIR}/Cargo.toml.bak"
+echo "[3/6] Rewriting workspace & path dependencies for standalone CRAN build..."
+python3 - "${ROOT_DIR}/Cargo.toml" "${R_RUST_DIR}/Cargo.toml" "${R_RUST_DIR}/paneldml-core/Cargo.toml" <<'PY'
+import pathlib, re, sys, tomllib
+
+root_toml = tomllib.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+ws_pkg = root_toml.get("workspace", {}).get("package", {})
+ws_deps = root_toml.get("workspace", {}).get("dependencies", {})
+
+def fmt_dep(spec):
+    if isinstance(spec, str):
+        return f'"{spec}"'
+    parts = []
+    for k, v in spec.items():
+        if isinstance(v, bool):
+            parts.append(f'{k} = {"true" if v else "false"}')
+        elif isinstance(v, list):
+            items = ", ".join(f'"{x}"' for x in v)
+            parts.append(f"{k} = [{items}]")
+        else:
+            parts.append(f'{k} = "{v}"')
+    return "{ " + ", ".join(parts) + " }"
+
+for path_str in sys.argv[2:]:
+    p = pathlib.Path(path_str)
+    if not p.exists():
+        continue
+    text = p.read_text(encoding="utf-8")
+    text = text.replace('path = "../paneldml-core"', 'path = "./paneldml-core"')
+    for k, v in ws_pkg.items():
+        if isinstance(v, list):
+            val = "[" + ", ".join(f'"{x}"' for x in v) + "]"
+        else:
+            val = f'"{v}"'
+        text = re.sub(rf'^{re.escape(k)}\.workspace\s*=\s*true\b', f'{k} = {val}', text, flags=re.M)
+    for k, v in ws_deps.items():
+        text = re.sub(rf'^({re.escape(k)}\s*=\s*)\{{\s*workspace\s*=\s*true\s*\}}', rf'\g<1>{fmt_dep(v)}', text, flags=re.M)
+    p.write_text(text, encoding="utf-8")
+PY
 
 echo "[4/6] Running cargo vendor and emitting vendor-config.toml..."
 (
   cd "${R_RUST_DIR}"
-  cargo vendor --locked vendor > vendor-config.toml
+  cargo vendor vendor > vendor-config.toml
 )
 
 echo "[5/6] Generating r/inst/AUTHORS from cargo metadata..."

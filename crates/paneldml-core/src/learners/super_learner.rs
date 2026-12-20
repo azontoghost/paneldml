@@ -45,7 +45,13 @@ pub fn solve_simplex_weights(
     y: &[f64],
     simplex: bool,
 ) -> Result<Vec<f64>, CoreError> {
-    solve_weights_with_opts(meta_z, y, simplex, DEFAULT_FISTA_MAX_ITER, DEFAULT_FISTA_TOL)
+    solve_weights_with_opts(
+        meta_z,
+        y,
+        simplex,
+        DEFAULT_FISTA_MAX_ITER,
+        DEFAULT_FISTA_TOL,
+    )
 }
 
 fn solve_weights_with_opts(
@@ -57,7 +63,10 @@ fn solve_weights_with_opts(
 ) -> Result<Vec<f64>, CoreError> {
     let (n, m) = (meta_z.nrows(), meta_z.ncols());
     if n == 0 {
-        return Err(CoreError::InsufficientSamples { actual: 0, min_required: 1 });
+        return Err(CoreError::InsufficientSamples {
+            actual: 0,
+            min_required: 1,
+        });
     }
     if m == 0 {
         return Err(CoreError::InvalidParameter {
@@ -106,7 +115,11 @@ fn solve_weights_with_opts(
         if simplex {
             return Ok(vec![1.0]);
         }
-        let w0 = if gram[(0, 0)] > 1e-15 { (rhs[0] / gram[(0, 0)]).max(0.0) } else { 0.0 };
+        let w0 = if gram[(0, 0)] > 1e-15 {
+            (rhs[0] / gram[(0, 0)]).max(0.0)
+        } else {
+            0.0
+        };
         return Ok(vec![w0]);
     }
 
@@ -306,7 +319,9 @@ fn solve_lawson_hanson_nnls(gram: MatRef<'_, f64>, rhs: &[f64]) -> Result<Vec<f6
             for (pos, &idx) in p_idx.iter().enumerate() {
                 let val = sol[(pos, 0)];
                 if !val.is_finite() {
-                    return Err(CoreError::Numerical("NNLS passive-set solve produced non-finite value".into()));
+                    return Err(CoreError::Numerical(
+                        "NNLS passive-set solve produced non-finite value".into(),
+                    ));
                 }
                 s[idx] = val;
                 if val <= 0.0 {
@@ -605,7 +620,10 @@ fn validate_fit_predict_dims(
 ) -> Result<(), CoreError> {
     let n_tr = x_train.nrows();
     if n_tr < 2 {
-        return Err(CoreError::InsufficientSamples { actual: n_tr, min_required: 2 });
+        return Err(CoreError::InsufficientSamples {
+            actual: n_tr,
+            min_required: 2,
+        });
     }
     if y_train.len() != n_tr {
         return Err(CoreError::DimensionMismatch {
@@ -796,7 +814,10 @@ mod tests {
             gj /= n as f64;
             assert!(gj <= 1e-7, "KKT dual violation at j={j}: g={gj}");
             if w[j] > 0.0 {
-                assert!(gj.abs() <= 1e-7, "KKT complementarity violation at j={j}: g={gj}");
+                assert!(
+                    gj.abs() <= 1e-7,
+                    "KKT complementarity violation at j={j}: g={gj}"
+                );
             }
         }
     }
@@ -823,7 +844,12 @@ mod tests {
             y_te.push(2.0 * x_te[(i, 0)] - 1.5 * x_te[(i, 1)]);
         }
 
-        let cfg = SuperLearnerConfig { cv_folds: 5, simplex: true, seed: 42, ..Default::default() };
+        let cfg = SuperLearnerConfig {
+            cv_folds: 5,
+            simplex: true,
+            seed: 42,
+            ..Default::default()
+        };
 
         let sl_par = SuperLearner::new(
             vec![

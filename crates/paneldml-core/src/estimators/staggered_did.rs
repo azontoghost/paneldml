@@ -34,18 +34,13 @@ pub enum StaggeredDidError {
     Bootstrap(#[from] BootstrapError),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ControlGroup {
     /// Uses only never-treated units (`cohort_id == 0`).
     NeverTreated,
     /// Uses never-treated (`0`) plus not-yet-treated units (`cohort_id > max(t, g)`).
+    #[default]
     NotYetTreated,
-}
-
-impl Default for ControlGroup {
-    fn default() -> Self {
-        Self::NotYetTreated
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -200,12 +195,26 @@ fn validate_and_index_staggered(
         return Err(StaggeredDidError::InvalidTrimming(cfg.trimming_threshold));
     }
 
-    let unique_units: Vec<u32> =
-        panel.unit_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
-    let times: Vec<u32> =
-        panel.time_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
-    let unit_to_dense: HashMap<u32, usize> =
-        unique_units.iter().copied().enumerate().map(|(i, u)| (u, i)).collect();
+    let unique_units: Vec<u32> = panel
+        .unit_id
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let times: Vec<u32> = panel
+        .time_id
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let unit_to_dense: HashMap<u32, usize> = unique_units
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(i, u)| (u, i))
+        .collect();
 
     let n_u = unique_units.len();
     let mut unit_cohort_opt: Vec<Option<u32>> = vec![None; n_u];
@@ -238,7 +247,10 @@ fn validate_and_index_staggered(
         }
     }
 
-    let unit_cohort: Vec<u32> = unit_cohort_opt.into_iter().map(|v| v.unwrap_or(0)).collect();
+    let unit_cohort: Vec<u32> = unit_cohort_opt
+        .into_iter()
+        .map(|v| v.unwrap_or(0))
+        .collect();
     let cohorts: Vec<u32> = unit_cohort
         .iter()
         .copied()
@@ -313,9 +325,10 @@ where
         if !is_treated && !is_control {
             continue;
         }
-        let (Some(&row_t), Some(&row_b)) =
-            (idx.cell_row.get(&(u_dense, t)), idx.cell_row.get(&(u_dense, b)))
-        else {
+        let (Some(&row_t), Some(&row_b)) = (
+            idx.cell_row.get(&(u_dense, t)),
+            idx.cell_row.get(&(u_dense, b)),
+        ) else {
             continue;
         };
 
@@ -375,7 +388,11 @@ where
     for f in 0..k_folds {
         let tr_idx: Vec<usize> = (0..m).filter(|&i| fold_of[i] != f).collect();
         let te_idx: Vec<usize> = (0..m).filter(|&i| fold_of[i] == f).collect();
-        let tr_co_idx: Vec<usize> = tr_idx.iter().copied().filter(|&i| elig_d[i] <= 0.5).collect();
+        let tr_co_idx: Vec<usize> = tr_idx
+            .iter()
+            .copied()
+            .filter(|&i| elig_d[i] <= 0.5)
+            .collect();
 
         let x_tr = subset_mat_rows(x_base.as_ref(), &tr_idx);
         let y_tr_d: Vec<f64> = tr_idx.iter().map(|&i| elig_d[i]).collect();
@@ -517,7 +534,12 @@ fn assemble_staggered_result(
         neg_eye[(k, k)] = -1.0;
     }
     let cluster_ref: [&[u32]; 1] = [&idx.unit_cluster];
-    let vce = compute_cgm_vce(scaled_scores.as_ref(), neg_eye.as_ref(), &cluster_ref, &cfg.vce)?;
+    let vce = compute_cgm_vce(
+        scaled_scores.as_ref(),
+        neg_eye.as_ref(),
+        &cluster_ref,
+        &cfg.vce,
+    )?;
     let event_se = vce.se.clone();
 
     let bootstrap = wild_cluster_bootstrap(
@@ -588,8 +610,14 @@ fn assemble_staggered_result(
             }
         }
         if pre_se.iter().any(|&s| s > 0.0) {
-            wild_cluster_bootstrap(pre_inf.as_ref(), &pre_est, &pre_se, &cluster_ref, &cfg.bootstrap)?
-                .joint_p_value
+            wild_cluster_bootstrap(
+                pre_inf.as_ref(),
+                &pre_est,
+                &pre_se,
+                &cluster_ref,
+                &cfg.bootstrap,
+            )?
+            .joint_p_value
         } else {
             1.0
         }
@@ -726,11 +754,16 @@ mod tests {
             clusters: vec![&unit_id],
         };
         let ml_m = RidgeLearner::new(1e-2).unwrap();
-        let ml_p = ClippedPropensity { inner: RidgeLearner::new(1e-2).unwrap() };
+        let ml_p = ClippedPropensity {
+            inner: RidgeLearner::new(1e-2).unwrap(),
+        };
         let cfg = StaggeredDidConfig {
             min_event_time: -3,
             max_event_time: 3,
-            bootstrap: WildBootstrapConfig { n_boot: 300, ..Default::default() },
+            bootstrap: WildBootstrapConfig {
+                n_boot: 300,
+                ..Default::default()
+            },
             ..Default::default()
         };
 
@@ -738,7 +771,11 @@ mod tests {
         let seq = fit_staggered_did_sequential(&panel, &cohort_id, &ml_m, &ml_p, &cfg).unwrap();
 
         assert_eq!(par.overall_att.to_bits(), seq.overall_att.to_bits());
-        assert!(par.pretrend_p_value > 0.05, "pretrend_p = {}", par.pretrend_p_value);
+        assert!(
+            par.pretrend_p_value > 0.05,
+            "pretrend_p = {}",
+            par.pretrend_p_value
+        );
 
         let e0 = par.event_study.iter().find(|r| r.event_time == 0).unwrap();
         let e2 = par.event_study.iter().find(|r| r.event_time == 2).unwrap();

@@ -65,7 +65,11 @@ impl ElasticNetConfig {
             "rust_ridge" => 0.0,
             _ => 1.0,
         };
-        Self { alpha, seed, ..Default::default() }
+        Self {
+            alpha,
+            seed,
+            ..Default::default()
+        }
     }
 }
 
@@ -190,7 +194,10 @@ impl ElasticNetLearner {
     ) -> Result<ElasticNetFit, CoreError> {
         let (n, p) = (x_train.nrows(), x_train.ncols());
         if n < 2 {
-            return Err(CoreError::InsufficientSamples { actual: n, min_required: 2 });
+            return Err(CoreError::InsufficientSamples {
+                actual: n,
+                min_required: 2,
+            });
         }
         if y_train.len() != n {
             return Err(CoreError::DimensionMismatch {
@@ -227,12 +234,8 @@ impl ElasticNetLearner {
 
         // 1. Standardize full training design and construct canonical log-spaced lambda grid.
         let all_rows: Vec<usize> = (0..n).collect();
-        let full_std = StandardizedDesign::from_rows(
-            x_train,
-            y_train,
-            &all_rows,
-            self.config.standardize,
-        );
+        let full_std =
+            StandardizedDesign::from_rows(x_train, y_train, &all_rows, self.config.standardize);
         let lambda_path = build_lambda_path(&full_std, &self.config);
         let n_lam = lambda_path.len();
 
@@ -411,12 +414,7 @@ struct StandardizedDesign {
 }
 
 impl StandardizedDesign {
-    fn from_rows(
-        x: MatRef<'_, f64>,
-        y: &[f64],
-        rows: &[usize],
-        standardize: bool,
-    ) -> Self {
+    fn from_rows(x: MatRef<'_, f64>, y: &[f64], rows: &[usize], standardize: bool) -> Self {
         let n = rows.len();
         let p = x.ncols();
         let inv_n = 1.0 / (n as f64);
@@ -520,19 +518,19 @@ fn build_lambda_path(design: &StandardizedDesign, cfg: &ElasticNetConfig) -> Vec
         }
     }
 
-    let alpha_eff = if cfg.alpha > 0.0 { cfg.alpha } else { RIDGE_GRID_ALPHA };
+    let alpha_eff = if cfg.alpha > 0.0 {
+        cfg.alpha
+    } else {
+        RIDGE_GRID_ALPHA
+    };
     let lambda_max = max_corr / alpha_eff;
     if cfg.n_lambda == 1 || lambda_max <= 1e-15 {
         return vec![lambda_max];
     }
 
-    let min_ratio = cfg.lambda_min_ratio.unwrap_or_else(|| {
-        if design.n >= design.p {
-            1e-4
-        } else {
-            1e-2
-        }
-    });
+    let min_ratio = cfg
+        .lambda_min_ratio
+        .unwrap_or(if design.n >= design.p { 1e-4 } else { 1e-2 });
 
     let log_max = lambda_max.ln();
     let log_min = (lambda_max * min_ratio).ln();
@@ -898,9 +896,20 @@ mod tests {
         }
 
         let mut preds = vec![0.0_f64; 80];
-        min_learner.fit_predict(x_tr.as_ref(), &y_tr, x_te.as_ref(), &mut preds).unwrap();
-        let mse: f64 = preds.iter().zip(&y_te).map(|(p, y)| (p - y).powi(2)).sum::<f64>() / 80.0;
-        assert!(mse.sqrt() < 0.30, "out-of-sample RMSE too high: {}", mse.sqrt());
+        min_learner
+            .fit_predict(x_tr.as_ref(), &y_tr, x_te.as_ref(), &mut preds)
+            .unwrap();
+        let mse: f64 = preds
+            .iter()
+            .zip(&y_te)
+            .map(|(p, y)| (p - y).powi(2))
+            .sum::<f64>()
+            / 80.0;
+        assert!(
+            mse.sqrt() < 0.30,
+            "out-of-sample RMSE too high: {}",
+            mse.sqrt()
+        );
     }
 
     #[test]
@@ -921,8 +930,14 @@ mod tests {
         })
         .unwrap();
 
-        let pool1 = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
-        let pool4 = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
+        let pool1 = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap();
+        let pool4 = rayon::ThreadPoolBuilder::new()
+            .num_threads(4)
+            .build()
+            .unwrap();
 
         let f1 = pool1.install(|| learner.fit_cv(x.as_ref(), &y)).unwrap();
         let f4 = pool4.install(|| learner.fit_cv(x.as_ref(), &y)).unwrap();
@@ -937,7 +952,9 @@ mod tests {
         let empty_x = Mat::<f64>::zeros(100, 0);
         let mut pred = vec![0.0_f64; 5];
         let empty_te = Mat::<f64>::zeros(5, 0);
-        learner.fit_predict(empty_x.as_ref(), &y, empty_te.as_ref(), &mut pred).unwrap();
+        learner
+            .fit_predict(empty_x.as_ref(), &y, empty_te.as_ref(), &mut pred)
+            .unwrap();
         let y_mean = y.iter().sum::<f64>() / 100.0;
         for &p_val in &pred {
             assert!((p_val - y_mean).abs() < 1e-12);

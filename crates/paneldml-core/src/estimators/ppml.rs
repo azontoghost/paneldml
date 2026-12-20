@@ -26,7 +26,9 @@ pub enum PpmlError {
     InvalidReps,
     #[error("all outcomes are zero; Poisson fixed-effects likelihood is unidentified")]
     AllZeroOutcome,
-    #[error("degenerate weighted orthogonalized treatment variance (sum(mu * d_perp^2) = {ss:.3e})")]
+    #[error(
+        "degenerate weighted orthogonalized treatment variance (sum(mu * d_perp^2) = {ss:.3e})"
+    )]
     DegenerateInformation { ss: f64 },
 }
 
@@ -198,7 +200,6 @@ fn assemble_ppml_rep(
 }
 
 fn aggregate_ppml_reps(mut rep_outs: Vec<RepPpmlOut>) -> Result<PpmlResult, PpmlError> {
-
     if rep_outs.len() == 1 {
         return Ok(rep_outs.into_iter().next().expect("single rep").res);
     }
@@ -314,14 +315,37 @@ where
     let mut d_hat = vec![0.0_f64; n_te];
     if p > 0 {
         let (ry, rd) = rayon::join(
-            || ml_y.fit_predict(prep.x_tr.as_ref(), &prep.logy_tr, prep.x_te.as_ref(), &mut g_hat),
-            || ml_d.fit_predict(prep.x_tr.as_ref(), &prep.d_tr, prep.x_te.as_ref(), &mut d_hat),
+            || {
+                ml_y.fit_predict(
+                    prep.x_tr.as_ref(),
+                    &prep.logy_tr,
+                    prep.x_te.as_ref(),
+                    &mut g_hat,
+                )
+            },
+            || {
+                ml_d.fit_predict(
+                    prep.x_tr.as_ref(),
+                    &prep.d_tr,
+                    prep.x_te.as_ref(),
+                    &mut d_hat,
+                )
+            },
         );
         ry?;
         rd?;
     }
-    let d_tilde_raw = prep.d_te_w.iter().zip(&d_hat).map(|(&dt, &dh)| dt - dh).collect();
-    Ok(FoldPpmlPred { test_idx: prep.test_idx, g_hat, d_tilde_raw })
+    let d_tilde_raw = prep
+        .d_te_w
+        .iter()
+        .zip(&d_hat)
+        .map(|(&dt, &dh)| dt - dh)
+        .collect();
+    Ok(FoldPpmlPred {
+        test_idx: prep.test_idx,
+        g_hat,
+        d_tilde_raw,
+    })
 }
 
 fn fit_ppml_fold_seq<LY, LD>(
@@ -338,11 +362,30 @@ where
     let mut g_hat = vec![0.0_f64; n_te];
     let mut d_hat = vec![0.0_f64; n_te];
     if p > 0 {
-        ml_y.fit_predict(prep.x_tr.as_ref(), &prep.logy_tr, prep.x_te.as_ref(), &mut g_hat)?;
-        ml_d.fit_predict(prep.x_tr.as_ref(), &prep.d_tr, prep.x_te.as_ref(), &mut d_hat)?;
+        ml_y.fit_predict(
+            prep.x_tr.as_ref(),
+            &prep.logy_tr,
+            prep.x_te.as_ref(),
+            &mut g_hat,
+        )?;
+        ml_d.fit_predict(
+            prep.x_tr.as_ref(),
+            &prep.d_tr,
+            prep.x_te.as_ref(),
+            &mut d_hat,
+        )?;
     }
-    let d_tilde_raw = prep.d_te_w.iter().zip(&d_hat).map(|(&dt, &dh)| dt - dh).collect();
-    Ok(FoldPpmlPred { test_idx: prep.test_idx, g_hat, d_tilde_raw })
+    let d_tilde_raw = prep
+        .d_te_w
+        .iter()
+        .zip(&d_hat)
+        .map(|(&dt, &dh)| dt - dh)
+        .collect();
+    Ok(FoldPpmlPred {
+        test_idx: prep.test_idx,
+        g_hat,
+        d_tilde_raw,
+    })
 }
 
 fn solve_ppml_irls(
@@ -360,7 +403,10 @@ fn solve_ppml_irls(
     };
 
     // Precompute compact FE group maps and fixed y group sums for fast IPF.
-    let ipf_factors: Vec<IpfFactor> = eff_fe.iter().map(|&g| build_ipf_factor(g, panel.y)).collect();
+    let ipf_factors: Vec<IpfFactor> = eff_fe
+        .iter()
+        .map(|&g| build_ipf_factor(g, panel.y))
+        .collect();
 
     let mut theta = 0.0_f64;
     let mut mu = vec![1.0_f64; n];
@@ -426,9 +472,17 @@ fn solve_ppml_irls(
     jac_mat[(0, 0)] = jacobian;
 
     let mut eff_vce_cfg = cfg.vce.clone();
-    eff_vce_cfg.df_absorbed = eff_vce_cfg.df_absorbed.max(w_solver.absorbed_dof()).min(n.saturating_sub(1));
+    eff_vce_cfg.df_absorbed = eff_vce_cfg
+        .df_absorbed
+        .max(w_solver.absorbed_dof())
+        .min(n.saturating_sub(1));
     let eff_clusters = panel.effective_clusters();
-    let vce_meta = compute_cgm_vce(score_mat.as_ref(), jac_mat.as_ref(), &eff_clusters, &eff_vce_cfg)?;
+    let vce_meta = compute_cgm_vce(
+        score_mat.as_ref(),
+        jac_mat.as_ref(),
+        &eff_clusters,
+        &eff_vce_cfg,
+    )?;
     let se = vce_meta.se[0];
 
     Ok(PpmlResult {
@@ -552,9 +606,12 @@ mod tests {
                 for j in 0..p {
                     x[(row, j)] = rng.gen_range(-1.0..1.0);
                 }
-                let di = 0.55 * x[(row, 0)] - 0.35 * x[(row, 1)] + 0.6 * alpha[i] + 0.4 * gamma[t]
+                let di = 0.55 * x[(row, 0)] - 0.35 * x[(row, 1)]
+                    + 0.6 * alpha[i]
+                    + 0.4 * gamma[t]
                     + rng.gen_range(-0.6..0.6);
-                let eta = theta_true * di + 0.5 * x[(row, 0)] - 0.3 * x[(row, 2)] + alpha[i] + gamma[t];
+                let eta =
+                    theta_true * di + 0.5 * x[(row, 0)] - 0.3 * x[(row, 2)] + alpha[i] + gamma[t];
                 let lam = eta.exp();
                 // Sample integer Poisson count manually via Knuth's algorithm (naturally creates ~30%+ zeros)
                 let l_bound = (-lam).exp();
@@ -598,7 +655,11 @@ mod tests {
 
         assert!(rp.converged);
         assert!(rp.n_zeros > 100);
-        assert!((rp.theta - theta_true).abs() < 0.10, "ppml theta = {}", rp.theta);
+        assert!(
+            (rp.theta - theta_true).abs() < 0.10,
+            "ppml theta = {}",
+            rp.theta
+        );
         assert!(rp.se > 0.0 && rp.se < 0.12);
         assert!((rp.theta - rs.theta).abs() < 1e-12);
         assert!((rp.se - rs.se).abs() < 1e-12);

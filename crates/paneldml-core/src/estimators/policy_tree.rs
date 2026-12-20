@@ -9,7 +9,11 @@ pub enum PolicyError {
     #[error("gamma vector cannot be empty")]
     EmptyInput,
     #[error("{field} length ({actual}) does not match n ({expected})")]
-    LengthMismatch { field: &'static str, actual: usize, expected: usize },
+    LengthMismatch {
+        field: &'static str,
+        actual: usize,
+        expected: usize,
+    },
     #[error("moderators matrix must have at least 1 feature column")]
     NoModerators,
     #[error("tree depth must be 1 or 2, got {0}")]
@@ -138,7 +142,12 @@ pub fn evaluate_policy_value(
 
     let mut clean_vce_cfg = vce_cfg.clone();
     clean_vce_cfg.df_absorbed = clean_vce_cfg.df_absorbed.min(n.saturating_sub(1));
-    let vce = compute_cgm_vce(score_mat.as_ref(), jac_mat.as_ref(), &eff_cl, &clean_vce_cfg)?;
+    let vce = compute_cgm_vce(
+        score_mat.as_ref(),
+        jac_mat.as_ref(),
+        &eff_cl,
+        &clean_vce_cfg,
+    )?;
     let se = vce.se[0];
 
     // Qini curve: sort observations descending by gamma_i and trace cumulative net benefit relative to zero.
@@ -157,7 +166,7 @@ pub fn evaluate_policy_value(
     qini_gains.push(0.0);
     for dec in 1..=10 {
         let share = (dec as f64) / 10.0;
-        let k = (((dec * n) + 9) / 10).saturating_sub(1).min(n - 1);
+        let k = (dec * n).div_ceil(10).saturating_sub(1).min(n - 1);
         qini_shares.push(share);
         qini_gains.push(cum_net[k] - share * always_treat_value);
     }
@@ -237,7 +246,10 @@ pub fn fit_policy_tree(
         for q in 1..=n_q {
             let pos = ((q * (n - 1)) / (n_q + 1)).min(n - 1);
             let v = col[pos];
-            if ths.last().map_or(true, |&prev: &f64| (v - prev).abs() > 1e-12) {
+            if ths
+                .last()
+                .map_or(true, |&prev: &f64| (v - prev).abs() > 1e-12)
+            {
                 ths.push(v);
             }
         }
@@ -285,18 +297,48 @@ pub fn fit_policy_tree(
         let (j0, t0, _, act_l, act_r, cnt_l, cnt_r, sum_l, sum_r) = best.unwrap_or_else(|| {
             let sum_all: f64 = net.iter().sum();
             let a = u8::from(sum_all > 0.0);
-            (0, cand_thresholds[0][0], sum_all.max(0.0), a, a, n, 0, sum_all, 0.0)
+            (
+                0,
+                cand_thresholds[0][0],
+                sum_all.max(0.0),
+                a,
+                a,
+                n,
+                0,
+                sum_all,
+                0.0,
+            )
         });
 
         let actions: Vec<u8> = (0..n)
-            .map(|i| if moderators[(i, j0)] <= t0 { act_l } else { act_r })
+            .map(|i| {
+                if moderators[(i, j0)] <= t0 {
+                    act_l
+                } else {
+                    act_r
+                }
+            })
             .collect();
         let pv = evaluate_policy_value(gamma, &actions, cfg.unit_cost, clusters, &cfg.vce)?;
-        let m_l = if cnt_l > 0 { sum_l / (cnt_l as f64) } else { 0.0 };
-        let m_r = if cnt_r > 0 { sum_r / (cnt_r as f64) } else { 0.0 };
+        let m_l = if cnt_l > 0 {
+            sum_l / (cnt_l as f64)
+        } else {
+            0.0
+        };
+        let m_r = if cnt_r > 0 {
+            sum_r / (cnt_r as f64)
+        } else {
+            0.0
+        };
         let rules = vec![
-            format!("IF {} <= {:.4} -> TREAT={} (n={}, mean_net={:.4})", names[j0], t0, act_l, cnt_l, m_l),
-            format!("IF {} >  {:.4} -> TREAT={} (n={}, mean_net={:.4})", names[j0], t0, act_r, cnt_r, m_r),
+            format!(
+                "IF {} <= {:.4} -> TREAT={} (n={}, mean_net={:.4})",
+                names[j0], t0, act_l, cnt_l, m_l
+            ),
+            format!(
+                "IF {} >  {:.4} -> TREAT={} (n={}, mean_net={:.4})",
+                names[j0], t0, act_r, cnt_r, m_r
+            ),
         ];
 
         return Ok(PolicyTreeResult {
@@ -446,7 +488,10 @@ pub fn fit_policy_tree(
             leaf_counts: vec![n],
             leaf_means: vec![sum_all / (n as f64)],
             actions,
-            rules: vec![format!("ALL -> TREAT={a} (n={n}, mean_net={:.4})", sum_all / (n as f64))],
+            rules: vec![format!(
+                "ALL -> TREAT={a} (n={n}, mean_net={:.4})",
+                sum_all / (n as f64)
+            )],
             n_obs: n,
             min_clusters: pv.min_clusters,
         })
@@ -546,12 +591,17 @@ mod tests {
         let tree = fit_policy_tree(&gamma, mod_mat.as_ref(), &names, &[&cl], &cfg).unwrap();
 
         assert_eq!(tree.depth, 2);
-        assert!(tree.policy_value > 0.25, "policy_value = {}", tree.policy_value);
+        assert!(
+            tree.policy_value > 0.25,
+            "policy_value = {}",
+            tree.policy_value
+        );
         assert!(tree.gain_over_always_treat > 0.35);
         assert!(tree.policy_se > 0.0);
         assert!(!tree.rules.is_empty());
 
-        let pv = evaluate_policy_value(&gamma, &tree.actions, cfg.unit_cost, &[&cl], &cfg.vce).unwrap();
+        let pv =
+            evaluate_policy_value(&gamma, &tree.actions, cfg.unit_cost, &[&cl], &cfg.vce).unwrap();
         assert!((pv.value - tree.policy_value).abs() < 1e-12);
         assert_eq!(pv.qini_shares.len(), 11);
     }

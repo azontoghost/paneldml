@@ -40,7 +40,11 @@ impl NuisanceLearner for WasmLearner {
 fn build_learner(kind: Option<&str>, seed: u64) -> Result<WasmLearner, String> {
     match kind.unwrap_or("rust_lasso") {
         "rust_lasso" | "rust_elasticnet" | "lasso" => ElasticNetLearner::new(ElasticNetConfig {
-            alpha: if kind == Some("rust_elasticnet") { 0.5 } else { 1.0 },
+            alpha: if kind == Some("rust_elasticnet") {
+                0.5
+            } else {
+                1.0
+            },
             n_lambda: 35,
             cv_folds: 4,
             seed,
@@ -57,9 +61,12 @@ fn build_learner(kind: Option<&str>, seed: u64) -> Result<WasmLearner, String> {
         })
         .map(WasmLearner::Enet)
         .map_err(|e| e.to_string()),
-        "rust_gbdt" | "gbdt" => GbdtLearner::new(GbdtConfig { seed, ..Default::default() })
-            .map(WasmLearner::Gbdt)
-            .map_err(|e| e.to_string()),
+        "rust_gbdt" | "gbdt" => GbdtLearner::new(GbdtConfig {
+            seed,
+            ..Default::default()
+        })
+        .map(WasmLearner::Gbdt)
+        .map_err(|e| e.to_string()),
         other => Err(format!("Unsupported WASM learner kind '{other}'.")),
     }
 }
@@ -71,15 +78,21 @@ fn vecs_to_mat(rows: usize, cols: usize, flat_row_major: &[f64]) -> Result<Mat<f
             flat_row_major.len()
         ));
     }
-    Ok(Mat::from_fn(rows, cols, |r, c| flat_row_major[r * cols + c]))
+    Ok(Mat::from_fn(rows, cols, |r, c| {
+        flat_row_major[r * cols + c]
+    }))
 }
 
 fn parse_fe_strategy(raw: Option<&str>) -> Result<FeStrategy, String> {
     match raw.unwrap_or("within") {
         "none" | "ife" => Ok(FeStrategy::None),
         "within" => Ok(FeStrategy::Within),
-        "cre" => Ok(FeStrategy::Cre { include_time_means: false }),
-        "cre_twoway" => Ok(FeStrategy::Cre { include_time_means: true }),
+        "cre" => Ok(FeStrategy::Cre {
+            include_time_means: false,
+        }),
+        "cre_twoway" => Ok(FeStrategy::Cre {
+            include_time_means: true,
+        }),
         "fd" => Ok(FeStrategy::FirstDifference),
         other => Err(format!("Unsupported fe_strategy '{other}'.")),
     }
@@ -92,10 +105,13 @@ fn parse_resampling(
     embargo: usize,
 ) -> Result<ResamplingStrategy, String> {
     match raw.unwrap_or("unit_kfold") {
-        "unit_kfold" => Ok(ResamplingStrategy::UnitKFold { k_unit: k_unit.max(2) }),
-        "block_time_kfold" => {
-            Ok(ResamplingStrategy::BlockTimeKFold { k_time: k_time.max(2), embargo })
-        }
+        "unit_kfold" => Ok(ResamplingStrategy::UnitKFold {
+            k_unit: k_unit.max(2),
+        }),
+        "block_time_kfold" => Ok(ResamplingStrategy::BlockTimeKFold {
+            k_time: k_time.max(2),
+            embargo,
+        }),
         "two_way_kfold" => Ok(ResamplingStrategy::TwoWayKFold {
             k_unit: k_unit.max(2),
             k_time: k_time.max(2),
@@ -180,7 +196,11 @@ pub fn fit_plpr_json_impl(payload_json: &str) -> Result<String, String> {
     let out = PlprOutput {
         theta: res.theta,
         se: res.se,
-        t_stat: if res.se > 0.0 { res.theta / res.se } else { 0.0 },
+        t_stat: if res.se > 0.0 {
+            res.theta / res.se
+        } else {
+            0.0
+        },
         n_obs: res.n_obs,
         min_clusters: res.min_clusters,
         r2_y: res.r2_y,
@@ -240,7 +260,9 @@ pub fn fit_plpiv_json_impl(payload_json: &str) -> Result<String, String> {
     let seed = inp.seed.unwrap_or(42);
     let cfg = PlpivConfig {
         fe_strategy: parse_fe_strategy(inp.fe_strategy.as_deref())?,
-        resampling: ResamplingStrategy::UnitKFold { k_unit: inp.k_unit.unwrap_or(4).max(2) },
+        resampling: ResamplingStrategy::UnitKFold {
+            k_unit: inp.k_unit.unwrap_or(4).max(2),
+        },
         seed,
         ..Default::default()
     };
@@ -318,7 +340,9 @@ pub fn fit_irm_json_impl(payload_json: &str) -> Result<String, String> {
     let cfg = IrmConfig {
         fe_strategy,
         estimand,
-        resampling: ResamplingStrategy::UnitKFold { k_unit: inp.k_unit.unwrap_or(4).max(2) },
+        resampling: ResamplingStrategy::UnitKFold {
+            k_unit: inp.k_unit.unwrap_or(4).max(2),
+        },
         seed,
         ..Default::default()
     };
@@ -555,7 +579,9 @@ struct BaiIfeOutput {
 pub fn estimate_bai_ife_json_impl(payload_json: &str) -> Result<String, String> {
     let inp: BaiIfeInput = serde_json::from_str(payload_json).map_err(|e| e.to_string())?;
     let cfg = IfeConfig {
-        rank: RankSelection::BaiNgIcp2 { max_rank: inp.max_rank.unwrap_or(5) },
+        rank: RankSelection::BaiNgIcp2 {
+            max_rank: inp.max_rank.unwrap_or(5),
+        },
         absorb_additive_twfe: true,
         jackknife_bias_correct: inp.jackknife_bias_correct.unwrap_or(false),
         ..Default::default()
@@ -836,7 +862,9 @@ pub fn fit_ppml_json_impl(payload_json: &str) -> Result<String, String> {
     };
     let seed = inp.seed.unwrap_or(42);
     let cfg = PpmlConfig {
-        resampling: ResamplingStrategy::UnitKFold { k_unit: inp.k_unit.unwrap_or(5).max(2) },
+        resampling: ResamplingStrategy::UnitKFold {
+            k_unit: inp.k_unit.unwrap_or(5).max(2),
+        },
         seed,
         ..Default::default()
     };
@@ -891,7 +919,9 @@ pub fn fit_ipcw_json_impl(payload_json: &str) -> Result<String, String> {
     };
     let seed = inp.seed.unwrap_or(42);
     let cfg = IpcwConfig {
-        resampling: ResamplingStrategy::UnitKFold { k_unit: inp.k_unit.unwrap_or(5).max(2) },
+        resampling: ResamplingStrategy::UnitKFold {
+            k_unit: inp.k_unit.unwrap_or(5).max(2),
+        },
         seed,
         ..Default::default()
     };
@@ -945,8 +975,14 @@ pub fn fit_policy_tree_json_impl(payload_json: &str) -> Result<String, String> {
         min_leaf_share: inp.min_leaf_share.unwrap_or(0.10),
         ..Default::default()
     };
-    let res = fit_policy_tree(&inp.gamma, mod_mat.as_ref(), &names, &[&inp.cluster_id], &cfg)
-        .map_err(|e| e.to_string())?;
+    let res = fit_policy_tree(
+        &inp.gamma,
+        mod_mat.as_ref(),
+        &names,
+        &[&inp.cluster_id],
+        &cfg,
+    )
+    .map_err(|e| e.to_string())?;
     serde_json::to_string(&PolicyTreeOutput {
         depth: res.depth,
         policy_value: res.policy_value,
@@ -1052,7 +1088,13 @@ mod tests {
 
         for u in 0..n_u {
             let alpha = rng.gen_range(-1.0..1.0);
-            let coh = if u < 12 { 0u32 } else if u < 22 { 4u32 } else { 6u32 };
+            let coh = if u < 12 {
+                0u32
+            } else if u < 22 {
+                4u32
+            } else {
+                6u32
+            };
             for t in 0..n_t {
                 unit_id.push(u as u32);
                 time_id.push(t as u32);
@@ -1066,15 +1108,24 @@ mod tests {
                 let zi = rng.gen_range(-1.2..1.2);
                 let endog = rng.gen_range(-0.6..0.6);
                 let di = 1.2 * zi + 0.5 * x0 + alpha + endog + rng.gen_range(-0.4..0.4);
-                let yi = 2.0 * di + 0.8 * x0 - 0.4 * x1 + alpha + 0.8 * endog + rng.gen_range(-0.3..0.3);
+                let yi =
+                    2.0 * di + 0.8 * x0 - 0.4 * x1 + alpha + 0.8 * endog + rng.gen_range(-0.3..0.3);
                 z.push(zi);
                 d.push(di);
                 y.push(yi);
 
-                let bin_d = if x0 + rng.gen_range(-0.8..0.8) > 0.0 { 1.0 } else { 0.0 };
+                let bin_d = if x0 + rng.gen_range(-0.8..0.8) > 0.0 {
+                    1.0
+                } else {
+                    0.0
+                };
                 d_bin.push(bin_d);
 
-                let treated = if coh > 0 && (t as u32) >= coh { 1.0 } else { 0.0 };
+                let treated = if coh > 0 && (t as u32) >= coh {
+                    1.0
+                } else {
+                    0.0
+                };
                 d_did.push(treated);
                 y_did.push(alpha + 0.2 * (t as f64) + 1.5 * treated + rng.gen_range(-0.2..0.2));
             }
@@ -1198,7 +1249,17 @@ mod tests {
         assert!(conley_out["se"].as_f64().unwrap() > 0.0);
 
         // 11. PPML_DML
-        let y_pos: Vec<f64> = y.iter().enumerate().map(|(i, &v)| if i % 4 == 0 { 0.0 } else { (v.abs() + 1.0).round() }).collect();
+        let y_pos: Vec<f64> = y
+            .iter()
+            .enumerate()
+            .map(|(i, &v)| {
+                if i % 4 == 0 {
+                    0.0
+                } else {
+                    (v.abs() + 1.0).round()
+                }
+            })
+            .collect();
         let ppml_in = serde_json::json!({
             "y": y_pos, "d": d, "x": x, "n_features": p,
             "unit_id": unit_id, "time_id": time_id, "k_unit": 4
@@ -1206,7 +1267,9 @@ mod tests {
         .to_string();
         let ppml_out: serde_json::Value =
             serde_json::from_str(&fit_ppml_json_impl(&ppml_in).unwrap()).unwrap();
-        assert!(ppml_out["se"].as_f64().unwrap() > 0.0 && ppml_out["n_zeros"].as_u64().unwrap() > 0);
+        assert!(
+            ppml_out["se"].as_f64().unwrap() > 0.0 && ppml_out["n_zeros"].as_u64().unwrap() > 0
+        );
 
         // 12. IPCW_Panel
         let obs_u8: Vec<u8> = (0..n).map(|i| u8::from(i % 5 != 0)).collect();
@@ -1217,7 +1280,10 @@ mod tests {
         .to_string();
         let ipcw_out: serde_json::Value =
             serde_json::from_str(&fit_ipcw_json_impl(&ipcw_in).unwrap()).unwrap();
-        assert!(ipcw_out["se"].as_f64().unwrap() > 0.0 && ipcw_out["attrition_rate"].as_f64().unwrap() > 0.1);
+        assert!(
+            ipcw_out["se"].as_f64().unwrap() > 0.0
+                && ipcw_out["attrition_rate"].as_f64().unwrap() > 0.1
+        );
 
         // 13. PolicyTree
         let pt_in = serde_json::json!({
@@ -1227,6 +1293,9 @@ mod tests {
         .to_string();
         let pt_out: serde_json::Value =
             serde_json::from_str(&fit_policy_tree_json_impl(&pt_in).unwrap()).unwrap();
-        assert!(pt_out["policy_se"].as_f64().unwrap() > 0.0 && !pt_out["rules"].as_array().unwrap().is_empty());
+        assert!(
+            pt_out["policy_se"].as_f64().unwrap() > 0.0
+                && !pt_out["rules"].as_array().unwrap().is_empty()
+        );
     }
 }

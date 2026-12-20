@@ -7,12 +7,18 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum HdfeError {
     #[error("fixed-effect factor {factor} has length {actual}, expected {expected}")]
-    LengthMismatch { factor: usize, actual: usize, expected: usize },
+    LengthMismatch {
+        factor: usize,
+        actual: usize,
+        expected: usize,
+    },
     #[error("input vector has length {actual}, expected {expected}")]
     VectorLengthMismatch { actual: usize, expected: usize },
     #[error("weight vector has length {actual}, expected {expected}")]
     WeightLengthMismatch { actual: usize, expected: usize },
-    #[error("invalid weight {value} at observation {row}: weights must be finite and non-negative")]
+    #[error(
+        "invalid weight {value} at observation {row}: weights must be finite and non-negative"
+    )]
     InvalidWeight { row: usize, value: f64 },
     #[error("HDFE solver did not converge in {max_iter} iterations (residual={residual:.3e})")]
     DidNotConverge { max_iter: usize, residual: f64 },
@@ -252,7 +258,11 @@ impl HdfeSolver {
         }
         let m = self.factors.len();
         if m == 0 || self.n_obs == 0 {
-            return Ok(HdfeSolveInfo { iterations: 0, rel_residual: 0.0, converged: true });
+            return Ok(HdfeSolveInfo {
+                iterations: 0,
+                rel_residual: 0.0,
+                converged: true,
+            });
         }
 
         // Singletons have exact zero residual under their own FE indicator.
@@ -269,13 +279,21 @@ impl HdfeSolver {
         // Fast path for 1-way fixed effects: exact in one weighted group-mean pass.
         if m == 1 {
             self.project_single_factor_in_place(y, 0, cfg.prune_singletons, &mut group_buf);
-            return Ok(HdfeSolveInfo { iterations: 1, rel_residual: 0.0, converged: true });
+            return Ok(HdfeSolveInfo {
+                iterations: 1,
+                rel_residual: 0.0,
+                converged: true,
+            });
         }
 
         let y_norm = self.weighted_norm(y, cfg.prune_singletons);
         if y_norm <= 1e-15 {
             y.fill(0.0);
-            return Ok(HdfeSolveInfo { iterations: 0, rel_residual: 0.0, converged: true });
+            return Ok(HdfeSolveInfo {
+                iterations: 0,
+                rel_residual: 0.0,
+                converged: true,
+            });
         }
         let scale = y_norm.max(1.0);
 
@@ -299,7 +317,11 @@ impl HdfeSolver {
         let mut rho = self.weighted_dot(&r, &r, cfg.prune_singletons);
         let init_rel = rho.sqrt() / scale;
         if init_rel <= cfg.tol {
-            return Ok(HdfeSolveInfo { iterations: 0, rel_residual: init_rel, converged: true });
+            return Ok(HdfeSolveInfo {
+                iterations: 0,
+                rel_residual: init_rel,
+                converged: true,
+            });
         }
 
         let mut p = r.clone();
@@ -402,7 +424,10 @@ impl HdfeSolver {
             rho = rho_next;
         }
 
-        Err(HdfeError::DidNotConverge { max_iter: cfg.max_iter, residual: last_rel })
+        Err(HdfeError::DidNotConverge {
+            max_iter: cfg.max_iter,
+            residual: last_rel,
+        })
     }
 
     /// Returns a newly allocated demeaned copy of `y`.
@@ -420,7 +445,10 @@ impl HdfeSolver {
     ) -> Result<Mat<f64>, HdfeError> {
         let (n, p) = (x.nrows(), x.ncols());
         if n != self.n_obs {
-            return Err(HdfeError::VectorLengthMismatch { actual: n, expected: self.n_obs });
+            return Err(HdfeError::VectorLengthMismatch {
+                actual: n,
+                expected: self.n_obs,
+            });
         }
         if p == 0 {
             return Ok(Mat::zeros(n, 0));
@@ -481,7 +509,10 @@ impl HdfeSolver {
                 });
             }
         }
-        Err(HdfeError::DidNotConverge { max_iter: cfg.max_iter, residual: last_rel })
+        Err(HdfeError::DidNotConverge {
+            max_iter: cfg.max_iter,
+            residual: last_rel,
+        })
     }
 
     /// Applies the W-symmetric sweep T = Q_0 Q_1 ... Q_{M-1} ... Q_1 Q_0 in place.
@@ -642,7 +673,8 @@ fn compute_absorbed_dof(factors: &[FactorLevelMap], active_mask: &[bool]) -> usi
         }
     }
 
-    let mut dof = (factors[0].n_active_groups + factors[1].n_active_groups).saturating_sub(components);
+    let mut dof =
+        (factors[0].n_active_groups + factors[1].n_active_groups).saturating_sub(components);
     for fac in factors.iter().skip(2) {
         dof += fac.n_active_groups.saturating_sub(1);
     }
@@ -728,10 +760,15 @@ mod tests {
         assert_eq!(solver.n_singletons(), 0);
 
         let mut y_cg = y.clone();
-        let info_cg = solver.demean_col_in_place(&mut y_cg, &HdfeConfig::default()).unwrap();
+        let info_cg = solver
+            .demean_col_in_place(&mut y_cg, &HdfeConfig::default())
+            .unwrap();
 
         let mut y_map = y.clone();
-        let map_cfg = HdfeConfig { use_cg: false, ..Default::default() };
+        let map_cfg = HdfeConfig {
+            use_cg: false,
+            ..Default::default()
+        };
         let info_map = solver.demean_col_in_place(&mut y_map, &map_cfg).unwrap();
 
         assert!(info_cg.converged && info_map.converged);
@@ -765,10 +802,15 @@ mod tests {
 
         let solver = HdfeSolver::new(&[&units, &times], y.len(), None).unwrap();
         assert_eq!(solver.n_singletons(), 3);
-        assert_eq!(solver.active_mask(), &[true, true, true, true, false, false, false]);
+        assert_eq!(
+            solver.active_mask(),
+            &[true, true, true, true, false, false, false]
+        );
         assert_eq!(solver.absorbed_dof(), 3);
 
-        solver.demean_col_in_place(&mut y, &HdfeConfig::default()).unwrap();
+        solver
+            .demean_col_in_place(&mut y, &HdfeConfig::default())
+            .unwrap();
         // Pruned singletons become exact 0; core 2x2 residuals sum to 0 along every row and column.
         assert_eq!(y[4], 0.0);
         assert_eq!(y[5], 0.0);
@@ -794,7 +836,9 @@ mod tests {
         }
 
         let solver = HdfeSolver::new(&[&u, &t], n, None).unwrap();
-        let xd = solver.demean_matrix(x.as_ref(), &HdfeConfig::default()).unwrap();
+        let xd = solver
+            .demean_matrix(x.as_ref(), &HdfeConfig::default())
+            .unwrap();
 
         for j in 0..p {
             for ui in 0..nu {

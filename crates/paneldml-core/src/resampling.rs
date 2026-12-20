@@ -11,7 +11,11 @@ pub enum ResamplingError {
     #[error("unit_id length ({units}) does not match time_id length ({times})")]
     LengthMismatch { units: usize, times: usize },
     #[error("invalid {axis} fold count {requested}: must be at least 2 and at most {available} unique {axis}s")]
-    InvalidFoldCount { axis: &'static str, requested: usize, available: usize },
+    InvalidFoldCount {
+        axis: &'static str,
+        requested: usize,
+        available: usize,
+    },
     #[error("fold {fold_id} has zero training observations after applying embargo={embargo}; reduce k_time or embargo")]
     EmptyTrainFold { fold_id: usize, embargo: usize },
 }
@@ -24,7 +28,11 @@ pub enum ResamplingStrategy {
     /// Partition sorted calendar periods into contiguous blocks with symmetric purging buffer.
     BlockTimeKFold { k_time: usize, embargo: usize },
     /// Checkerboard partition over both units and embargoed contiguous time blocks (Chiang et al., 2022).
-    TwoWayKFold { k_unit: usize, k_time: usize, embargo: usize },
+    TwoWayKFold {
+        k_unit: usize,
+        k_time: usize,
+        embargo: usize,
+    },
 }
 
 /// Single cross-fitting split containing disjoint 0-based observation indices.
@@ -50,7 +58,10 @@ pub fn generate_folds(
         return Err(ResamplingError::EmptyPanel);
     }
     if time_id.len() != n {
-        return Err(ResamplingError::LengthMismatch { units: n, times: time_id.len() });
+        return Err(ResamplingError::LengthMismatch {
+            units: n,
+            times: time_id.len(),
+        });
     }
 
     match strategy {
@@ -58,9 +69,11 @@ pub fn generate_folds(
         ResamplingStrategy::BlockTimeKFold { k_time, embargo } => {
             generate_block_time_kfold(time_id, k_time, embargo)
         }
-        ResamplingStrategy::TwoWayKFold { k_unit, k_time, embargo } => {
-            generate_two_way_kfold(unit_id, time_id, k_unit, k_time, embargo, seed)
-        }
+        ResamplingStrategy::TwoWayKFold {
+            k_unit,
+            k_time,
+            embargo,
+        } => generate_two_way_kfold(unit_id, time_id, k_unit, k_time, embargo, seed),
     }
 }
 
@@ -70,8 +83,12 @@ fn assign_unit_folds(
     k_unit: usize,
     seed: u64,
 ) -> Result<Vec<usize>, ResamplingError> {
-    let mut unique_units: Vec<u32> =
-        unit_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
+    let mut unique_units: Vec<u32> = unit_id
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     let n_units = unique_units.len();
 
     if k_unit < 2 || k_unit > n_units {
@@ -104,8 +121,12 @@ fn assign_contiguous_time_blocks(
     time_id: &[u32],
     k_time: usize,
 ) -> Result<(Vec<usize>, Vec<(u32, u32)>), ResamplingError> {
-    let unique_times: Vec<u32> =
-        time_id.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
+    let unique_times: Vec<u32> = time_id
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     let n_times = unique_times.len();
 
     if k_time < 2 || k_time > n_times {
@@ -165,7 +186,10 @@ fn generate_unit_kfold(
             continue;
         }
         if train_idx.is_empty() {
-            return Err(ResamplingError::EmptyTrainFold { fold_id: k, embargo: 0 });
+            return Err(ResamplingError::EmptyTrainFold {
+                fold_id: k,
+                embargo: 0,
+            });
         }
         folds.push(PanelFold {
             fold_id: folds.len(),
@@ -203,7 +227,10 @@ fn generate_block_time_kfold(
             continue;
         }
         if train_idx.is_empty() {
-            return Err(ResamplingError::EmptyTrainFold { fold_id: l, embargo });
+            return Err(ResamplingError::EmptyTrainFold {
+                fold_id: l,
+                embargo,
+            });
         }
         folds.push(PanelFold {
             fold_id: folds.len(),
@@ -251,7 +278,10 @@ fn generate_two_way_kfold(
             }
             let fid = folds.len();
             if train_idx.is_empty() {
-                return Err(ResamplingError::EmptyTrainFold { fold_id: fid, embargo });
+                return Err(ResamplingError::EmptyTrainFold {
+                    fold_id: fid,
+                    embargo,
+                });
             }
 
             folds.push(PanelFold {
@@ -278,7 +308,10 @@ mod tests {
                 seen[idx] += 1;
             }
         }
-        assert!(seen.iter().all(|&c| c == 1), "every observation must appear in exactly one test fold");
+        assert!(
+            seen.iter().all(|&c| c == 1),
+            "every observation must appear in exactly one test fold"
+        );
     }
 
     #[test]
@@ -359,7 +392,11 @@ mod tests {
         let folds = generate_folds(
             &u,
             &t,
-            ResamplingStrategy::TwoWayKFold { k_unit: 4, k_time: 5, embargo },
+            ResamplingStrategy::TwoWayKFold {
+                k_unit: 4,
+                k_time: 5,
+                embargo,
+            },
             99,
         )
         .unwrap();
@@ -373,7 +410,11 @@ mod tests {
             let t_max = f.test_idx.iter().map(|&i| t[i]).max().unwrap();
 
             for &tr in &f.train_idx {
-                assert!(!test_units.contains(&u[tr]), "unit {} leaked into training fold", u[tr]);
+                assert!(
+                    !test_units.contains(&u[tr]),
+                    "unit {} leaked into training fold",
+                    u[tr]
+                );
                 assert!(
                     !within_embargo_window(t[tr], t_min, t_max, embargo),
                     "time {} within embargo window of [{}..={}] leaked into training fold",
@@ -392,7 +433,10 @@ mod tests {
         let err = generate_folds(
             &u,
             &t,
-            ResamplingStrategy::BlockTimeKFold { k_time: 3, embargo: 5 },
+            ResamplingStrategy::BlockTimeKFold {
+                k_time: 3,
+                embargo: 5,
+            },
             42,
         )
         .unwrap_err();

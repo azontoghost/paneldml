@@ -10,7 +10,7 @@ use thiserror::Error;
 ///   v_lo = -(sqrt(5) - 1) / 2   with probability p_lo = (sqrt(5) + 1) / (2 * sqrt(5))
 ///   v_hi = +(sqrt(5) + 1) / 2   with probability 1 - p_lo
 const MAMMEN_LO: f64 = -0.618_033_988_749_894_9;
-const MAMMEN_HI: f64 = 1.618_033_988_749_894_9;
+const MAMMEN_HI: f64 = 1.618_033_988_749_895;
 const MAMMEN_P_LO: f64 = 0.723_606_797_749_978_9;
 
 #[derive(Debug, Error)]
@@ -18,11 +18,21 @@ pub enum BootstrapError {
     #[error("influence matrix must have at least 1 row and 1 column")]
     EmptyInfluence,
     #[error("{field} length ({actual}) does not match parameter dimension ({expected})")]
-    DimensionMismatch { field: &'static str, actual: usize, expected: usize },
+    DimensionMismatch {
+        field: &'static str,
+        actual: usize,
+        expected: usize,
+    },
     #[error("at least one clustering dimension must be provided")]
     NoClusters,
-    #[error("cluster dimension {dim} length ({actual}) does not match influence rows ({expected})")]
-    ClusterLengthMismatch { dim: usize, actual: usize, expected: usize },
+    #[error(
+        "cluster dimension {dim} length ({actual}) does not match influence rows ({expected})"
+    )]
+    ClusterLengthMismatch {
+        dim: usize,
+        actual: usize,
+        expected: usize,
+    },
     #[error("n_boot must be at least 10 (got {0})")]
     InvalidBootCount(usize),
     #[error("significance level alpha must lie strictly in (0, 1) (got {0})")]
@@ -187,7 +197,10 @@ pub fn wild_cluster_bootstrap(
 
         let g_c = by_cluster.len();
         if cfg.finite_sample_scale && g_c < 2 {
-            return Err(BootstrapError::InsufficientClusters { dim, n_clusters: g_c });
+            return Err(BootstrapError::InsufficientClusters {
+                dim,
+                n_clusters: g_c,
+            });
         }
         cluster_counts.push(g_c);
 
@@ -314,8 +327,14 @@ pub fn wild_cluster_bootstrap(
     }
 
     Ok(WildBootstrapResult {
-        pointwise_band: ConfidenceBand { lower: pt_lower, upper: pt_upper },
-        simultaneous_band: ConfidenceBand { lower: sim_lower, upper: sim_upper },
+        pointwise_band: ConfidenceBand {
+            lower: pt_lower,
+            upper: pt_upper,
+        },
+        simultaneous_band: ConfidenceBand {
+            lower: sim_lower,
+            upper: sim_upper,
+        },
         crit_pointwise,
         crit_simultaneous,
         joint_p_value,
@@ -345,7 +364,10 @@ mod tests {
     #[test]
     fn mammen_and_rademacher_match_theoretical_first_three_moments() {
         let n_draws = 200_000usize;
-        for (kind, exp_m3) in [(WildWeight::Mammen, 1.0_f64), (WildWeight::Rademacher, 0.0_f64)] {
+        for (kind, exp_m3) in [
+            (WildWeight::Mammen, 1.0_f64),
+            (WildWeight::Rademacher, 0.0_f64),
+        ] {
             let mut rng = ChaCha8Rng::seed_from_u64(12345);
             let (mut m1, mut m2, mut m3) = (0.0_f64, 0.0_f64, 0.0_f64);
             for _ in 0..n_draws {
@@ -356,8 +378,16 @@ mod tests {
             }
             let inv = 1.0 / (n_draws as f64);
             assert!((m1 * inv).abs() < 0.01, "{kind:?} mean = {}", m1 * inv);
-            assert!((m2 * inv - 1.0).abs() < 0.015, "{kind:?} var = {}", m2 * inv);
-            assert!((m3 * inv - exp_m3).abs() < 0.03, "{kind:?} m3 = {}", m3 * inv);
+            assert!(
+                (m2 * inv - 1.0).abs() < 0.015,
+                "{kind:?} var = {}",
+                m2 * inv
+            );
+            assert!(
+                (m3 * inv - exp_m3).abs() < 0.03,
+                "{kind:?} m3 = {}",
+                m3 * inv
+            );
         }
     }
 
@@ -386,8 +416,14 @@ mod tests {
         };
 
         // Run inside 1-thread pool vs 4-thread pool.
-        let pool1 = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
-        let pool4 = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
+        let pool1 = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap();
+        let pool4 = rayon::ThreadPoolBuilder::new()
+            .num_threads(4)
+            .build()
+            .unwrap();
 
         let res1 = pool1
             .install(|| wild_cluster_bootstrap(inf.as_ref(), &theta, &se, &[&u, &t], &cfg))
@@ -396,7 +432,10 @@ mod tests {
             .install(|| wild_cluster_bootstrap(inf.as_ref(), &theta, &se, &[&u, &t], &cfg))
             .unwrap();
 
-        assert_eq!(res1.crit_simultaneous.to_bits(), res4.crit_simultaneous.to_bits());
+        assert_eq!(
+            res1.crit_simultaneous.to_bits(),
+            res4.crit_simultaneous.to_bits()
+        );
         assert_eq!(res1.joint_p_value.to_bits(), res4.joint_p_value.to_bits());
         assert_eq!(res1.crit_pointwise, res4.crit_pointwise);
         assert_eq!(res1.simultaneous_band.lower, res4.simultaneous_band.lower);
@@ -456,8 +495,13 @@ mod tests {
         for j in 0..d {
             jac[(j, j)] = -1.0;
         }
-        let vce = compute_cgm_vce(scores.as_ref(), jac.as_ref(), &[&u, &t], &CgmConfig::default())
-            .unwrap();
+        let vce = compute_cgm_vce(
+            scores.as_ref(),
+            jac.as_ref(),
+            &[&u, &t],
+            &CgmConfig::default(),
+        )
+        .unwrap();
 
         let cfg = WildBootstrapConfig {
             n_boot: 2_000,

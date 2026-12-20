@@ -5,14 +5,18 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 use thiserror::Error;
 
-const EARTH_RADIUS_KM: f64 = 6_371.0088;
+const EARTH_RADIUS_KM: f64 = 6_371.008_8;
 
 #[derive(Debug, Error)]
 pub enum SpatialVceError {
     #[error("scores matrix must have at least 1 row and 1 column")]
     EmptyScores,
     #[error("{field} length ({actual}) does not match scores rows ({expected})")]
-    LengthMismatch { field: &'static str, actual: usize, expected: usize },
+    LengthMismatch {
+        field: &'static str,
+        actual: usize,
+        expected: usize,
+    },
     #[error("jacobian must be {d}x{d}, got {rows}x{cols}")]
     InvalidJacobianShape { d: usize, rows: usize, cols: usize },
     #[error("cutoff_km must be finite and non-negative, got {0}")]
@@ -39,7 +43,11 @@ pub struct ConleyConfig {
 
 impl Default for ConleyConfig {
     fn default() -> Self {
-        Self { cutoff_km: 250.0, df_absorbed: 1, enforce_psd: true }
+        Self {
+            cutoff_km: 250.0,
+            df_absorbed: 1,
+            enforce_psd: true,
+        }
     }
 }
 
@@ -75,10 +83,18 @@ pub fn compute_conley_vce(
 ) -> Result<SpatialVceResult, SpatialVceError> {
     let (n, d) = validate_spatial_inputs(scores, jacobian, cfg.df_absorbed)?;
     if lat.len() != n {
-        return Err(SpatialVceError::LengthMismatch { field: "lat", actual: lat.len(), expected: n });
+        return Err(SpatialVceError::LengthMismatch {
+            field: "lat",
+            actual: lat.len(),
+            expected: n,
+        });
     }
     if lon.len() != n {
-        return Err(SpatialVceError::LengthMismatch { field: "lon", actual: lon.len(), expected: n });
+        return Err(SpatialVceError::LengthMismatch {
+            field: "lon",
+            actual: lon.len(),
+            expected: n,
+        });
     }
     if !cfg.cutoff_km.is_finite() || cfg.cutoff_km < 0.0 {
         return Err(SpatialVceError::InvalidCutoff(cfg.cutoff_km));
@@ -136,8 +152,9 @@ pub fn compute_conley_vce(
                         let w = 1.0 - dist / cutoff;
                         for r in 0..d {
                             for c in r..d {
-                                local[r * d + c] +=
-                                    w * (scores[(i, r)] * scores[(j, c)] + scores[(j, r)] * scores[(i, c)]);
+                                local[r * d + c] += w
+                                    * (scores[(i, r)] * scores[(j, c)]
+                                        + scores[(j, r)] * scores[(i, c)]);
                             }
                         }
                     }
@@ -280,7 +297,10 @@ fn validate_spatial_inputs(
         });
     }
     if df_absorbed >= n {
-        return Err(SpatialVceError::InvalidDof { df_absorbed, n_obs: n });
+        return Err(SpatialVceError::InvalidDof {
+            df_absorbed,
+            n_obs: n,
+        });
     }
     Ok((n, d))
 }
@@ -322,7 +342,13 @@ fn finalize_spatial_sandwich(
         }
     }
     let se = (0..d).map(|j| vcov[(j, j)].max(0.0).sqrt()).collect();
-    Ok(SpatialVceResult { vcov, se, active_pairs, psd_adjusted, min_raw_eigenvalue })
+    Ok(SpatialVceResult {
+        vcov,
+        se,
+        active_pairs,
+        psd_adjusted,
+        min_raw_eigenvalue,
+    })
 }
 
 fn enforce_psd_spatial(
@@ -414,7 +440,11 @@ mod tests {
             &lat,
             &lon,
             None,
-            &ConleyConfig { cutoff_km: 0.0, df_absorbed: 1, enforce_psd: true },
+            &ConleyConfig {
+                cutoff_km: 0.0,
+                df_absorbed: 1,
+                enforce_psd: true,
+            },
         )
         .unwrap();
         let expected_hc1_var = {
@@ -430,11 +460,20 @@ mod tests {
             &lat,
             &lon,
             None,
-            &ConleyConfig { cutoff_km: 250.0, df_absorbed: 1, enforce_psd: true },
+            &ConleyConfig {
+                cutoff_km: 250.0,
+                df_absorbed: 1,
+                enforce_psd: true,
+            },
         )
         .unwrap();
         assert!(conley.active_pairs > 50);
-        assert!(conley.se[0] > 1.4 * hc1.se[0], "conley={}, hc1={}", conley.se[0], hc1.se[0]);
+        assert!(
+            conley.se[0] > 1.4 * hc1.se[0],
+            "conley={}, hc1={}",
+            conley.se[0],
+            hc1.se[0]
+        );
     }
 
     #[test]
@@ -464,7 +503,8 @@ mod tests {
         let mut jac = Mat::<f64>::zeros(1, 1);
         jac[(0, 0)] = -1.0;
 
-        let dy = compute_dyadic_vce(scores.as_ref(), jac.as_ref(), &origin, &dest, 1, true).unwrap();
+        let dy =
+            compute_dyadic_vce(scores.as_ref(), jac.as_ref(), &origin, &dest, 1, true).unwrap();
         let hc1_se = (s_vals.iter().map(|v| v * v).sum::<f64>()).sqrt() / (m as f64);
         assert!(dy.active_pairs > m);
         assert!(dy.se[0] > 2.0 * hc1_se);

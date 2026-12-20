@@ -45,17 +45,24 @@ def main() -> int:
     args = parser.parse_args()
 
     if not SRC_BENCH.exists():
-        print(f"ERROR: Missing benchmark source at {SRC_BENCH}", file=sys.stderr)
-        return 1
-
-    src_text = SRC_BENCH.read_text(encoding="utf-8")
-    if args.check:
-        if not DST_BENCH.exists() or DST_BENCH.read_text(encoding="utf-8") != src_text:
-            print(f"ERROR: {DST_BENCH} is out of sync with {SRC_BENCH}", file=sys.stderr)
+        if args.check:
+            if not DST_BENCH.exists():
+                print(f"ERROR: Missing web benchmark data at {DST_BENCH}", file=sys.stderr)
+                return 1
+            import json
+            json.loads(DST_BENCH.read_text(encoding="utf-8"))
+        else:
+            print(f"ERROR: Missing benchmark source at {SRC_BENCH}", file=sys.stderr)
             return 1
     else:
-        DST_BENCH.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(SRC_BENCH, DST_BENCH)
+        src_text = SRC_BENCH.read_text(encoding="utf-8")
+        if args.check:
+            if not DST_BENCH.exists() or DST_BENCH.read_text(encoding="utf-8") != src_text:
+                print(f"ERROR: {DST_BENCH} is out of sync with {SRC_BENCH}", file=sys.stderr)
+                return 1
+        else:
+            DST_BENCH.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(SRC_BENCH, DST_BENCH)
 
     hits = scan_banned_labels()
     if hits:

@@ -269,142 +269,250 @@ impl NuisanceLearner for HybridPyLearner {
 
 #[pyclass]
 pub struct PyPlpivResult {
-    #[pyo3(get)] pub theta: f64,
-    #[pyo3(get)] pub se: f64,
-    #[pyo3(get)] pub t_stat: f64,
-    #[pyo3(get)] pub p_value: f64,
-    #[pyo3(get)] pub first_stage_f: f64,
-    #[pyo3(get)] pub ar_chi2: f64,
-    #[pyo3(get)] pub ar_df: usize,
-    #[pyo3(get)] pub ar_p_value: f64,
-    #[pyo3(get)] pub n_instruments: usize,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub min_clusters: usize,
-    #[pyo3(get)] pub y_tilde: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub d_tilde: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub jacobian: f64,
+    #[pyo3(get)]
+    pub theta: f64,
+    #[pyo3(get)]
+    pub se: f64,
+    #[pyo3(get)]
+    pub t_stat: f64,
+    #[pyo3(get)]
+    pub p_value: f64,
+    #[pyo3(get)]
+    pub first_stage_f: f64,
+    #[pyo3(get)]
+    pub ar_chi2: f64,
+    #[pyo3(get)]
+    pub ar_df: usize,
+    #[pyo3(get)]
+    pub ar_p_value: f64,
+    #[pyo3(get)]
+    pub n_instruments: usize,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub min_clusters: usize,
+    #[pyo3(get)]
+    pub y_tilde: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub d_tilde: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub scores: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub jacobian: f64,
 }
 
 #[pyclass]
 pub struct PyIrmResult {
-    #[pyo3(get)] pub theta: f64,
-    #[pyo3(get)] pub se: f64,
-    #[pyo3(get)] pub t_stat: f64,
-    #[pyo3(get)] pub p_value: f64,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub min_clusters: usize,
-    #[pyo3(get)] pub pseudo_outcomes: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub jacobian: f64,
-    #[pyo3(get)] pub min_propensity: f64,
-    #[pyo3(get)] pub max_propensity: f64,
-    #[pyo3(get)] pub trimmed_low: usize,
-    #[pyo3(get)] pub trimmed_high: usize,
-    #[pyo3(get)] pub brier_score: f64,
+    #[pyo3(get)]
+    pub theta: f64,
+    #[pyo3(get)]
+    pub se: f64,
+    #[pyo3(get)]
+    pub t_stat: f64,
+    #[pyo3(get)]
+    pub p_value: f64,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub min_clusters: usize,
+    #[pyo3(get)]
+    pub pseudo_outcomes: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub scores: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub jacobian: f64,
+    #[pyo3(get)]
+    pub min_propensity: f64,
+    #[pyo3(get)]
+    pub max_propensity: f64,
+    #[pyo3(get)]
+    pub trimmed_low: usize,
+    #[pyo3(get)]
+    pub trimmed_high: usize,
+    #[pyo3(get)]
+    pub brier_score: f64,
 }
 
 #[pyclass]
 pub struct PyAbDmlResult {
-    #[pyo3(get)] pub theta: f64,
-    #[pyo3(get)] pub se: f64,
-    #[pyo3(get)] pub t_stat: f64,
-    #[pyo3(get)] pub p_value: f64,
-    #[pyo3(get)] pub first_stage_f: f64,
-    #[pyo3(get)] pub ar_chi2: f64,
-    #[pyo3(get)] pub ar_p_value: f64,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub n_instruments: usize,
-    #[pyo3(get)] pub min_clusters: usize,
-    #[pyo3(get)] pub y_fod_tilde: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub d_fod_tilde: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub jacobian: f64,
+    #[pyo3(get)]
+    pub theta: f64,
+    #[pyo3(get)]
+    pub se: f64,
+    #[pyo3(get)]
+    pub t_stat: f64,
+    #[pyo3(get)]
+    pub p_value: f64,
+    #[pyo3(get)]
+    pub first_stage_f: f64,
+    #[pyo3(get)]
+    pub ar_chi2: f64,
+    #[pyo3(get)]
+    pub ar_p_value: f64,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub n_instruments: usize,
+    #[pyo3(get)]
+    pub min_clusters: usize,
+    #[pyo3(get)]
+    pub y_fod_tilde: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub d_fod_tilde: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub scores: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub jacobian: f64,
 }
 
 #[pyclass]
 pub struct PyPpmlResult {
-    #[pyo3(get)] pub theta: f64,
-    #[pyo3(get)] pub se: f64,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub n_zeros: usize,
-    #[pyo3(get)] pub iterations: usize,
-    #[pyo3(get)] pub converged: bool,
-    #[pyo3(get)] pub min_clusters: usize,
-    #[pyo3(get)] pub jacobian: f64,
-    #[pyo3(get)] pub mu_hat: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub d_tilde: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub theta: f64,
+    #[pyo3(get)]
+    pub se: f64,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub n_zeros: usize,
+    #[pyo3(get)]
+    pub iterations: usize,
+    #[pyo3(get)]
+    pub converged: bool,
+    #[pyo3(get)]
+    pub min_clusters: usize,
+    #[pyo3(get)]
+    pub jacobian: f64,
+    #[pyo3(get)]
+    pub mu_hat: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub d_tilde: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub scores: Py<PyArray1<f64>>,
 }
 
 #[pyclass]
 pub struct PyIpcwResult {
-    #[pyo3(get)] pub theta: f64,
-    #[pyo3(get)] pub se: f64,
-    #[pyo3(get)] pub n_total: usize,
-    #[pyo3(get)] pub n_observed: usize,
-    #[pyo3(get)] pub attrition_rate: f64,
-    #[pyo3(get)] pub effective_sample_size: f64,
-    #[pyo3(get)] pub min_propensity: f64,
-    #[pyo3(get)] pub min_clusters: usize,
-    #[pyo3(get)] pub jacobian: f64,
-    #[pyo3(get)] pub weights: Py<PyArray1<f64>>,
-    #[pyo3(get)] pub scores: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub theta: f64,
+    #[pyo3(get)]
+    pub se: f64,
+    #[pyo3(get)]
+    pub n_total: usize,
+    #[pyo3(get)]
+    pub n_observed: usize,
+    #[pyo3(get)]
+    pub attrition_rate: f64,
+    #[pyo3(get)]
+    pub effective_sample_size: f64,
+    #[pyo3(get)]
+    pub min_propensity: f64,
+    #[pyo3(get)]
+    pub min_clusters: usize,
+    #[pyo3(get)]
+    pub jacobian: f64,
+    #[pyo3(get)]
+    pub weights: Py<PyArray1<f64>>,
+    #[pyo3(get)]
+    pub scores: Py<PyArray1<f64>>,
 }
 
 #[pyclass]
 pub struct PyPolicyValueResult {
-    #[pyo3(get)] pub value: f64,
-    #[pyo3(get)] pub se: f64,
-    #[pyo3(get)] pub ci_lower: f64,
-    #[pyo3(get)] pub ci_upper: f64,
-    #[pyo3(get)] pub treated_share: f64,
-    #[pyo3(get)] pub always_treat_value: f64,
-    #[pyo3(get)] pub gain_over_always_treat: f64,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub min_clusters: usize,
-    #[pyo3(get)] pub qini_shares: Vec<f64>,
-    #[pyo3(get)] pub qini_gains: Vec<f64>,
+    #[pyo3(get)]
+    pub value: f64,
+    #[pyo3(get)]
+    pub se: f64,
+    #[pyo3(get)]
+    pub ci_lower: f64,
+    #[pyo3(get)]
+    pub ci_upper: f64,
+    #[pyo3(get)]
+    pub treated_share: f64,
+    #[pyo3(get)]
+    pub always_treat_value: f64,
+    #[pyo3(get)]
+    pub gain_over_always_treat: f64,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub min_clusters: usize,
+    #[pyo3(get)]
+    pub qini_shares: Vec<f64>,
+    #[pyo3(get)]
+    pub qini_gains: Vec<f64>,
 }
 
 #[pyclass]
 pub struct PyPolicyTreeResult {
-    #[pyo3(get)] pub depth: usize,
-    #[pyo3(get)] pub policy_value: f64,
-    #[pyo3(get)] pub policy_se: f64,
-    #[pyo3(get)] pub always_treat_value: f64,
-    #[pyo3(get)] pub gain_over_always_treat: f64,
-    #[pyo3(get)] pub treated_share: f64,
-    #[pyo3(get)] pub root_feature: String,
-    #[pyo3(get)] pub root_threshold: f64,
-    #[pyo3(get)] pub left_feature: Option<String>,
-    #[pyo3(get)] pub left_threshold: Option<f64>,
-    #[pyo3(get)] pub right_feature: Option<String>,
-    #[pyo3(get)] pub right_threshold: Option<f64>,
-    #[pyo3(get)] pub leaf_actions: Vec<u8>,
-    #[pyo3(get)] pub leaf_counts: Vec<usize>,
-    #[pyo3(get)] pub leaf_means: Vec<f64>,
-    #[pyo3(get)] pub actions: Vec<u8>,
-    #[pyo3(get)] pub rules: Vec<String>,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub min_clusters: usize,
+    #[pyo3(get)]
+    pub depth: usize,
+    #[pyo3(get)]
+    pub policy_value: f64,
+    #[pyo3(get)]
+    pub policy_se: f64,
+    #[pyo3(get)]
+    pub always_treat_value: f64,
+    #[pyo3(get)]
+    pub gain_over_always_treat: f64,
+    #[pyo3(get)]
+    pub treated_share: f64,
+    #[pyo3(get)]
+    pub root_feature: String,
+    #[pyo3(get)]
+    pub root_threshold: f64,
+    #[pyo3(get)]
+    pub left_feature: Option<String>,
+    #[pyo3(get)]
+    pub left_threshold: Option<f64>,
+    #[pyo3(get)]
+    pub right_feature: Option<String>,
+    #[pyo3(get)]
+    pub right_threshold: Option<f64>,
+    #[pyo3(get)]
+    pub leaf_actions: Vec<u8>,
+    #[pyo3(get)]
+    pub leaf_counts: Vec<usize>,
+    #[pyo3(get)]
+    pub leaf_means: Vec<f64>,
+    #[pyo3(get)]
+    pub actions: Vec<u8>,
+    #[pyo3(get)]
+    pub rules: Vec<String>,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub min_clusters: usize,
 }
 
 #[pyclass]
 pub struct PyStaggeredDidResult {
-    #[pyo3(get)] pub overall_att: f64,
-    #[pyo3(get)] pub overall_se: f64,
-    #[pyo3(get)] pub pretrend_p_value: f64,
-    #[pyo3(get)] pub event_times: Vec<isize>,
-    #[pyo3(get)] pub event_att: Vec<f64>,
-    #[pyo3(get)] pub event_se: Vec<f64>,
-    #[pyo3(get)] pub pt_lower: Vec<f64>,
-    #[pyo3(get)] pub pt_upper: Vec<f64>,
-    #[pyo3(get)] pub sim_lower: Vec<f64>,
-    #[pyo3(get)] pub sim_upper: Vec<f64>,
-    #[pyo3(get)] pub sim_crit: f64,
-    #[pyo3(get)] pub n_obs: usize,
-    #[pyo3(get)] pub n_units: usize,
+    #[pyo3(get)]
+    pub overall_att: f64,
+    #[pyo3(get)]
+    pub overall_se: f64,
+    #[pyo3(get)]
+    pub pretrend_p_value: f64,
+    #[pyo3(get)]
+    pub event_times: Vec<isize>,
+    #[pyo3(get)]
+    pub event_att: Vec<f64>,
+    #[pyo3(get)]
+    pub event_se: Vec<f64>,
+    #[pyo3(get)]
+    pub pt_lower: Vec<f64>,
+    #[pyo3(get)]
+    pub pt_upper: Vec<f64>,
+    #[pyo3(get)]
+    pub sim_lower: Vec<f64>,
+    #[pyo3(get)]
+    pub sim_upper: Vec<f64>,
+    #[pyo3(get)]
+    pub sim_crit: f64,
+    #[pyo3(get)]
+    pub n_obs: usize,
+    #[pyo3(get)]
+    pub n_units: usize,
 }
 
 // ---------------------------------------------------------------------------
@@ -704,128 +812,131 @@ pub fn fit_lpdml_py<'py>(
 
     let (raw_summaries, final_vcov, crit_simultaneous, joint_p_value, min_clusters) =
         if fe_strategy_raw == "ife" {
-            py.allow_threads(|| -> Result<(Vec<HorizonSummaryRaw>, Mat<f64>, f64, f64, usize), String> {
-                let n_obs = y_slice.len();
-                let n_h = res.horizons.len();
-                let mut influence = Mat::<f64>::zeros(n_obs, n_h);
-                let mut scaled_scores = Mat::<f64>::zeros(n_obs, n_h);
-                let mut theta_vec = Vec::with_capacity(n_h);
-                let mut se_vec = Vec::with_capacity(n_h);
-                let mut min_cl = usize::MAX;
+            py.allow_threads(
+                || -> Result<(Vec<HorizonSummaryRaw>, Mat<f64>, f64, f64, usize), String> {
+                    let n_obs = y_slice.len();
+                    let n_h = res.horizons.len();
+                    let mut influence = Mat::<f64>::zeros(n_obs, n_h);
+                    let mut scaled_scores = Mat::<f64>::zeros(n_obs, n_h);
+                    let mut theta_vec = Vec::with_capacity(n_h);
+                    let mut se_vec = Vec::with_capacity(n_h);
+                    let mut min_cl = usize::MAX;
 
-                let ife_cfg = IfeConfig {
-                    rank: RankSelection::EigenvalueRatio { max_rank: 6 },
-                    absorb_additive_twfe: true,
-                    ..Default::default()
-                };
+                    let ife_cfg = IfeConfig {
+                        rank: RankSelection::EigenvalueRatio { max_rank: 6 },
+                        absorb_additive_twfe: true,
+                        ..Default::default()
+                    };
 
-                for (h, plpr_h) in res.plpr_results.iter().enumerate() {
-                    let best_idx = closest_rep_index(
-                        &plpr_h.reps.iter().map(|r| r.theta).collect::<Vec<_>>(),
-                        plpr_h.theta,
-                    );
-                    let rep = &plpr_h.reps[best_idx];
-                    let active_idx = &res.horizon_active_indices[h];
+                    for (h, plpr_h) in res.plpr_results.iter().enumerate() {
+                        let best_idx = closest_rep_index(
+                            &plpr_h.reps.iter().map(|r| r.theta).collect::<Vec<_>>(),
+                            plpr_h.theta,
+                        );
+                        let rep = &plpr_h.reps[best_idx];
+                        let active_idx = &res.horizon_active_indices[h];
 
-                    let u_h: Vec<u32> = active_idx.iter().map(|&i| unit_slice[i]).collect();
-                    let t_h: Vec<u32> = active_idx.iter().map(|&i| time_slice[i]).collect();
-                    let cl_h_owned: Vec<Vec<u32>> = cluster_slices
-                        .iter()
-                        .map(|c| active_idx.iter().map(|&i| c[i]).collect())
-                        .collect();
-                    let cl_h_refs: Vec<&[u32]> = cl_h_owned.iter().map(|v| v.as_slice()).collect();
+                        let u_h: Vec<u32> = active_idx.iter().map(|&i| unit_slice[i]).collect();
+                        let t_h: Vec<u32> = active_idx.iter().map(|&i| time_slice[i]).collect();
+                        let cl_h_owned: Vec<Vec<u32>> = cluster_slices
+                            .iter()
+                            .map(|c| active_idx.iter().map(|&i| c[i]).collect())
+                            .collect();
+                        let cl_h_refs: Vec<&[u32]> =
+                            cl_h_owned.iter().map(|v| v.as_slice()).collect();
 
-                    let ife_res = estimate_bai_ife_slope(
-                        &rep.y_tilde,
-                        &rep.d_tilde,
-                        &u_h,
-                        &t_h,
-                        &cl_h_refs,
-                        &ife_cfg,
+                        let ife_res = estimate_bai_ife_slope(
+                            &rep.y_tilde,
+                            &rep.d_tilde,
+                            &u_h,
+                            &t_h,
+                            &cl_h_refs,
+                            &ife_cfg,
+                            &CgmConfig::default(),
+                            100,
+                            1e-8,
+                        )
+                        .map_err(|e| e.to_string())?;
+
+                        min_cl = min_cl.min(ife_res.vce_meta.min_clusters);
+                        let n_h_obs = ife_res.scores.len();
+                        let denom = -(n_h_obs as f64) * ife_res.jacobian;
+                        if !denom.is_finite() || denom.abs() <= 1e-15 {
+                            return Err(format!("Degenerate IFE Jacobian at horizon {h}"));
+                        }
+                        let n_f64 = n_obs as f64;
+                        for (pos, &orig_row) in active_idx.iter().enumerate() {
+                            let xi = ife_res.scores[pos] / denom;
+                            influence[(orig_row, h)] = xi;
+                            scaled_scores[(orig_row, h)] = n_f64 * xi;
+                        }
+                        theta_vec.push(ife_res.theta);
+                        se_vec.push(ife_res.se);
+                    }
+
+                    let mut neg_eye = Mat::<f64>::zeros(n_h, n_h);
+                    for h in 0..n_h {
+                        neg_eye[(h, h)] = -1.0;
+                    }
+                    let eff_clusters = if cluster_slices.is_empty() {
+                        vec![unit_slice]
+                    } else {
+                        cluster_slices.clone()
+                    };
+                    let joint_vce = compute_cgm_vce(
+                        scaled_scores.as_ref(),
+                        neg_eye.as_ref(),
+                        &eff_clusters,
                         &CgmConfig::default(),
-                        100,
-                        1e-8,
                     )
                     .map_err(|e| e.to_string())?;
 
-                    min_cl = min_cl.min(ife_res.vce_meta.min_clusters);
-                    let n_h_obs = ife_res.scores.len();
-                    let denom = -(n_h_obs as f64) * ife_res.jacobian;
-                    if !denom.is_finite() || denom.abs() <= 1e-15 {
-                        return Err(format!("Degenerate IFE Jacobian at horizon {h}"));
+                    let mut vcov = joint_vce.vcov;
+                    let mut scale_ratio = vec![1.0_f64; n_h];
+                    for h in 0..n_h {
+                        if joint_vce.se[h] > 1e-15 && se_vec[h] > 0.0 {
+                            scale_ratio[h] = se_vec[h] / joint_vce.se[h];
+                        }
                     }
-                    let n_f64 = n_obs as f64;
-                    for (pos, &orig_row) in active_idx.iter().enumerate() {
-                        let xi = ife_res.scores[pos] / denom;
-                        influence[(orig_row, h)] = xi;
-                        scaled_scores[(orig_row, h)] = n_f64 * xi;
+                    for r in 0..n_h {
+                        for c in 0..n_h {
+                            vcov[(r, c)] *= scale_ratio[r] * scale_ratio[c];
+                        }
                     }
-                    theta_vec.push(ife_res.theta);
-                    se_vec.push(ife_res.se);
-                }
 
-                let mut neg_eye = Mat::<f64>::zeros(n_h, n_h);
-                for h in 0..n_h {
-                    neg_eye[(h, h)] = -1.0;
-                }
-                let eff_clusters = if cluster_slices.is_empty() {
-                    vec![unit_slice]
-                } else {
-                    cluster_slices.clone()
-                };
-                let joint_vce = compute_cgm_vce(
-                    scaled_scores.as_ref(),
-                    neg_eye.as_ref(),
-                    &eff_clusters,
-                    &CgmConfig::default(),
-                )
-                .map_err(|e| e.to_string())?;
+                    let boot = wild_cluster_bootstrap(
+                        influence.as_ref(),
+                        &theta_vec,
+                        &se_vec,
+                        &eff_clusters,
+                        &lp_cfg.bootstrap,
+                    )
+                    .map_err(|e| e.to_string())?;
 
-                let mut vcov = joint_vce.vcov;
-                let mut scale_ratio = vec![1.0_f64; n_h];
-                for h in 0..n_h {
-                    if joint_vce.se[h] > 1e-15 && se_vec[h] > 0.0 {
-                        scale_ratio[h] = se_vec[h] / joint_vce.se[h];
+                    let mut summaries = Vec::with_capacity(n_h);
+                    for h in 0..n_h {
+                        summaries.push(HorizonSummaryRaw {
+                            n_obs: res.horizon_active_indices[h].len(),
+                            theta: theta_vec[h],
+                            se: se_vec[h],
+                            pt_lower: boot.pointwise_band.lower[h],
+                            pt_upper: boot.pointwise_band.upper[h],
+                            sim_lower: boot.simultaneous_band.lower[h],
+                            sim_upper: boot.simultaneous_band.upper[h],
+                            r2_y: res.plpr_results[h].r2_y,
+                            r2_d: res.plpr_results[h].r2_d,
+                        });
                     }
-                }
-                for r in 0..n_h {
-                    for c in 0..n_h {
-                        vcov[(r, c)] *= scale_ratio[r] * scale_ratio[c];
-                    }
-                }
 
-                let boot = wild_cluster_bootstrap(
-                    influence.as_ref(),
-                    &theta_vec,
-                    &se_vec,
-                    &eff_clusters,
-                    &lp_cfg.bootstrap,
-                )
-                .map_err(|e| e.to_string())?;
-
-                let mut summaries = Vec::with_capacity(n_h);
-                for h in 0..n_h {
-                    summaries.push(HorizonSummaryRaw {
-                        n_obs: res.horizon_active_indices[h].len(),
-                        theta: theta_vec[h],
-                        se: se_vec[h],
-                        pt_lower: boot.pointwise_band.lower[h],
-                        pt_upper: boot.pointwise_band.upper[h],
-                        sim_lower: boot.simultaneous_band.lower[h],
-                        sim_upper: boot.simultaneous_band.upper[h],
-                        r2_y: res.plpr_results[h].r2_y,
-                        r2_d: res.plpr_results[h].r2_d,
-                    });
-                }
-
-                Ok((
-                    summaries,
-                    vcov,
-                    boot.crit_simultaneous,
-                    boot.joint_p_value,
-                    if min_cl == usize::MAX { 0 } else { min_cl },
-                ))
-            })
+                    Ok((
+                        summaries,
+                        vcov,
+                        boot.crit_simultaneous,
+                        boot.joint_p_value,
+                        if min_cl == usize::MAX { 0 } else { min_cl },
+                    ))
+                },
+            )
             .map_err(PyRuntimeError::new_err)?
         } else {
             let mut min_cl = usize::MAX;
@@ -1192,9 +1303,27 @@ pub fn fit_plpiv_py<'py>(
     let enet_d = get_opt_dict(config, "enet_d")?;
     let enet_z = get_opt_dict(config, "enet_z")?;
 
-    let l_y = resolve_hybrid_py_learner(&ly_kind, enet_y.as_ref(), ml_y, seed.wrapping_add(11), "ml_y")?;
-    let l_d = resolve_hybrid_py_learner(&ld_kind, enet_d.as_ref(), ml_d, seed.wrapping_add(29), "ml_d")?;
-    let l_z = resolve_hybrid_py_learner(&lz_kind, enet_z.as_ref(), ml_z, seed.wrapping_add(47), "ml_z")?;
+    let l_y = resolve_hybrid_py_learner(
+        &ly_kind,
+        enet_y.as_ref(),
+        ml_y,
+        seed.wrapping_add(11),
+        "ml_y",
+    )?;
+    let l_d = resolve_hybrid_py_learner(
+        &ld_kind,
+        enet_d.as_ref(),
+        ml_d,
+        seed.wrapping_add(29),
+        "ml_d",
+    )?;
+    let l_z = resolve_hybrid_py_learner(
+        &lz_kind,
+        enet_z.as_ref(),
+        ml_z,
+        seed.wrapping_add(47),
+        "ml_z",
+    )?;
 
     let cfg = PlpivConfig {
         fe_strategy: parse_fe_strategy_py(&fe_raw)?,
@@ -1283,19 +1412,45 @@ pub fn fit_irm_py<'py>(
     let enet_g1 = get_opt_dict(config, "enet_g1")?;
     let enet_m = get_opt_dict(config, "enet_m")?;
 
-    let l_g0 = resolve_hybrid_py_learner(&lg0_kind, enet_g0.as_ref(), ml_g0, seed.wrapping_add(11), "ml_g0")?;
-    let l_g1 = resolve_hybrid_py_learner(&lg1_kind, enet_g1.as_ref(), ml_g1, seed.wrapping_add(23), "ml_g1")?;
-    let l_m = resolve_hybrid_py_learner(&lm_kind, enet_m.as_ref(), ml_m, seed.wrapping_add(37), "ml_m")?;
+    let l_g0 = resolve_hybrid_py_learner(
+        &lg0_kind,
+        enet_g0.as_ref(),
+        ml_g0,
+        seed.wrapping_add(11),
+        "ml_g0",
+    )?;
+    let l_g1 = resolve_hybrid_py_learner(
+        &lg1_kind,
+        enet_g1.as_ref(),
+        ml_g1,
+        seed.wrapping_add(23),
+        "ml_g1",
+    )?;
+    let l_m = resolve_hybrid_py_learner(
+        &lm_kind,
+        enet_m.as_ref(),
+        ml_m,
+        seed.wrapping_add(37),
+        "ml_m",
+    )?;
 
     let fe_strategy = match fe_raw.as_str() {
         "none" => IrmFeStrategy::None,
         "cre" | "cre_twoway" => IrmFeStrategy::Cre,
-        other => return Err(PyValueError::new_err(format!("IRM only supports 'cre' or 'none', got '{other}'."))),
+        other => {
+            return Err(PyValueError::new_err(format!(
+                "IRM only supports 'cre' or 'none', got '{other}'."
+            )))
+        }
     };
     let estimand = match estimand_raw.as_str() {
         "ate" => IrmEstimand::Ate,
         "att" => IrmEstimand::Att,
-        other => return Err(PyValueError::new_err(format!("Unknown IRM estimand '{other}'; expected 'ate' or 'att'."))),
+        other => {
+            return Err(PyValueError::new_err(format!(
+                "Unknown IRM estimand '{other}'; expected 'ate' or 'att'."
+            )))
+        }
     };
 
     let cfg = IrmConfig {
@@ -1384,13 +1539,29 @@ pub fn fit_staggered_did_py<'py>(
     let lp_kind: String = get_opt(config, "learner_p_kind", "rust_elasticnet".to_string())?;
     let enet_m = get_opt_dict(config, "enet_m")?;
     let enet_p = get_opt_dict(config, "enet_p")?;
-    let l_m = resolve_hybrid_py_learner(&lm_kind, enet_m.as_ref(), ml_m, seed.wrapping_add(11), "ml_m")?;
-    let l_p = resolve_hybrid_py_learner(&lp_kind, enet_p.as_ref(), ml_p, seed.wrapping_add(29), "ml_p")?;
+    let l_m = resolve_hybrid_py_learner(
+        &lm_kind,
+        enet_m.as_ref(),
+        ml_m,
+        seed.wrapping_add(11),
+        "ml_m",
+    )?;
+    let l_p = resolve_hybrid_py_learner(
+        &lp_kind,
+        enet_p.as_ref(),
+        ml_p,
+        seed.wrapping_add(29),
+        "ml_p",
+    )?;
 
     let control_group = match ctrl_raw.as_str() {
         "never_treated" => ControlGroup::NeverTreated,
         "not_yet_treated" => ControlGroup::NotYetTreated,
-        other => return Err(PyValueError::new_err(format!("Unknown control_group '{other}'."))),
+        other => {
+            return Err(PyValueError::new_err(format!(
+                "Unknown control_group '{other}'."
+            )))
+        }
     };
 
     let cfg = StaggeredDidConfig {
@@ -1484,9 +1655,27 @@ pub fn fit_abdml_py<'py>(
     let enet_d = get_opt_dict(config, "enet_d")?;
     let enet_z = get_opt_dict(config, "enet_z")?;
 
-    let l_y = resolve_hybrid_py_learner(&ly_kind, enet_y.as_ref(), ml_y, seed.wrapping_add(11), "ml_y")?;
-    let l_d = resolve_hybrid_py_learner(&ld_kind, enet_d.as_ref(), ml_d, seed.wrapping_add(29), "ml_d")?;
-    let l_z = resolve_hybrid_py_learner(&lz_kind, enet_z.as_ref(), ml_z, seed.wrapping_add(47), "ml_z")?;
+    let l_y = resolve_hybrid_py_learner(
+        &ly_kind,
+        enet_y.as_ref(),
+        ml_y,
+        seed.wrapping_add(11),
+        "ml_y",
+    )?;
+    let l_d = resolve_hybrid_py_learner(
+        &ld_kind,
+        enet_d.as_ref(),
+        ml_d,
+        seed.wrapping_add(29),
+        "ml_d",
+    )?;
+    let l_z = resolve_hybrid_py_learner(
+        &lz_kind,
+        enet_z.as_ref(),
+        ml_z,
+        seed.wrapping_add(47),
+        "ml_z",
+    )?;
 
     let cfg = AbDmlConfig {
         n_lags,
@@ -1569,8 +1758,20 @@ pub fn fit_ppml_py<'py>(
     let ld_kind: String = get_opt(config, "learner_d_kind", "rust_elasticnet".to_string())?;
     let enet_y = get_opt_dict(config, "enet_y")?;
     let enet_d = get_opt_dict(config, "enet_d")?;
-    let l_y = resolve_hybrid_py_learner(&ly_kind, enet_y.as_ref(), ml_y, seed.wrapping_add(11), "ml_y")?;
-    let l_d = resolve_hybrid_py_learner(&ld_kind, enet_d.as_ref(), ml_d, seed.wrapping_add(29), "ml_d")?;
+    let l_y = resolve_hybrid_py_learner(
+        &ly_kind,
+        enet_y.as_ref(),
+        ml_y,
+        seed.wrapping_add(11),
+        "ml_y",
+    )?;
+    let l_d = resolve_hybrid_py_learner(
+        &ld_kind,
+        enet_d.as_ref(),
+        ml_d,
+        seed.wrapping_add(29),
+        "ml_d",
+    )?;
 
     let cfg = PpmlConfig {
         resampling: parse_resampling_py(&resamp_raw, k_unit, k_time, embargo)?,
@@ -1622,7 +1823,9 @@ pub fn fit_ipcw_py<'py>(
     let y_sl = contiguous_f64(&y, "y")?;
     let d_sl = contiguous_f64(&d, "d")?;
     let x_view = pyarray2_as_matref(&x)?;
-    let obs_sl = observed.as_slice().map_err(|_| PyValueError::new_err("'observed' must be contiguous u8."))?;
+    let obs_sl = observed
+        .as_slice()
+        .map_err(|_| PyValueError::new_err("'observed' must be contiguous u8."))?;
     let u_sl = contiguous_u32(&unit_id, "unit_id")?;
     let t_sl = contiguous_u32(&time_id, "time_id")?;
     let fe_sl = collect_u32_slices(&fe_groups, "fe_groups")?;
@@ -1653,9 +1856,27 @@ pub fn fit_ipcw_py<'py>(
     let enet_y = get_opt_dict(config, "enet_y")?;
     let enet_d = get_opt_dict(config, "enet_d")?;
     let enet_s = get_opt_dict(config, "enet_s")?;
-    let l_y = resolve_hybrid_py_learner(&ly_kind, enet_y.as_ref(), ml_y, seed.wrapping_add(11), "ml_y")?;
-    let l_d = resolve_hybrid_py_learner(&ld_kind, enet_d.as_ref(), ml_d, seed.wrapping_add(29), "ml_d")?;
-    let l_s = resolve_hybrid_py_learner(&ls_kind, enet_s.as_ref(), ml_s, seed.wrapping_add(43), "ml_s")?;
+    let l_y = resolve_hybrid_py_learner(
+        &ly_kind,
+        enet_y.as_ref(),
+        ml_y,
+        seed.wrapping_add(11),
+        "ml_y",
+    )?;
+    let l_d = resolve_hybrid_py_learner(
+        &ld_kind,
+        enet_d.as_ref(),
+        ml_d,
+        seed.wrapping_add(29),
+        "ml_d",
+    )?;
+    let l_s = resolve_hybrid_py_learner(
+        &ls_kind,
+        enet_s.as_ref(),
+        ml_s,
+        seed.wrapping_add(43),
+        "ml_s",
+    )?;
 
     let cfg = IpcwConfig {
         fe_strategy: parse_fe_strategy_py(&fe_raw)?,
@@ -1698,10 +1919,14 @@ pub fn evaluate_policy_value_py<'py>(
     clusters: Vec<PyReadonlyArray1<'py, u32>>,
 ) -> PyResult<PyPolicyValueResult> {
     let g_sl = contiguous_f64(&gamma, "gamma")?;
-    let a_sl = actions.as_slice().map_err(|_| PyValueError::new_err("'actions' must be contiguous u8."))?;
+    let a_sl = actions
+        .as_slice()
+        .map_err(|_| PyValueError::new_err("'actions' must be contiguous u8."))?;
     let cl_sl = collect_u32_slices(&clusters, "clusters")?;
     let res = py
-        .allow_threads(|| evaluate_policy_value(g_sl, a_sl, unit_cost, &cl_sl, &CgmConfig::default()))
+        .allow_threads(|| {
+            evaluate_policy_value(g_sl, a_sl, unit_cost, &cl_sl, &CgmConfig::default())
+        })
         .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
     Ok(PyPolicyValueResult {
         value: res.value,
@@ -1788,7 +2013,11 @@ pub fn conley_vce_plpr_py<'py>(
     let scores = &plpr_result.scores_vec;
     let n = scores.len();
     let jac = plpr_result.jacobian;
-    let cfg = ConleyConfig { cutoff_km, df_absorbed, enforce_psd: true };
+    let cfg = ConleyConfig {
+        cutoff_km,
+        df_absorbed,
+        enforce_psd: true,
+    };
 
     let res = py
         .allow_threads(|| {
@@ -1798,7 +2027,14 @@ pub fn conley_vce_plpr_py<'py>(
             }
             let mut j_mat = Mat::<f64>::zeros(1, 1);
             j_mat[(0, 0)] = jac;
-            compute_conley_vce(s_mat.as_ref(), j_mat.as_ref(), lat_sl, lon_sl, time_sl, &cfg)
+            compute_conley_vce(
+                s_mat.as_ref(),
+                j_mat.as_ref(),
+                lat_sl,
+                lon_sl,
+                time_sl,
+                &cfg,
+            )
         })
         .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
 
@@ -1832,7 +2068,14 @@ pub fn dyadic_vce_plpr_py<'py>(
             }
             let mut j_mat = Mat::<f64>::zeros(1, 1);
             j_mat[(0, 0)] = jac;
-            compute_dyadic_vce(s_mat.as_ref(), j_mat.as_ref(), orig_sl, dest_sl, df_absorbed, true)
+            compute_dyadic_vce(
+                s_mat.as_ref(),
+                j_mat.as_ref(),
+                orig_sl,
+                dest_sl,
+                df_absorbed,
+                true,
+            )
         })
         .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
 
@@ -1880,8 +2123,16 @@ pub fn diagnostics_plpr_py<'py>(
 
     let diag = py
         .allow_threads(|| {
-            let y_hat: Vec<f64> = y_slice.iter().zip(y_tilde).map(|(&yv, &yt)| yv - yt).collect();
-            let d_hat: Vec<f64> = d_slice.iter().zip(d_tilde).map(|(&dv, &dt)| dv - dt).collect();
+            let y_hat: Vec<f64> = y_slice
+                .iter()
+                .zip(y_tilde)
+                .map(|(&yv, &yt)| yv - yt)
+                .collect();
+            let d_hat: Vec<f64> = d_slice
+                .iter()
+                .zip(d_tilde)
+                .map(|(&dv, &dt)| dv - dt)
+                .collect();
             run_panel_diagnostics(
                 y_slice, d_slice, &y_hat, &d_hat, theta, unit_slice, time_slice, &cfg,
             )
@@ -1893,7 +2144,10 @@ pub fn diagnostics_plpr_py<'py>(
     fit_d.set_item("rmse_y", diag.fit.rmse_y)?;
     fit_d.set_item("r2_d", diag.fit.r2_d)?;
     fit_d.set_item("rmse_d", diag.fit.rmse_d)?;
-    fit_d.set_item("remaining_d_variance_share", diag.fit.remaining_d_variance_share)?;
+    fit_d.set_item(
+        "remaining_d_variance_share",
+        diag.fit.remaining_d_variance_share,
+    )?;
     fit_d.set_item("max_treatment_leverage", diag.fit.max_treatment_leverage)?;
 
     let orth_d = PyDict::new(py);
@@ -1940,13 +2194,15 @@ pub fn diagnostics_plpr_py<'py>(
 // ---------------------------------------------------------------------------
 
 fn contiguous_f64<'a, 'py>(arr: &'a PyReadonlyArray1<'py, f64>, name: &str) -> PyResult<&'a [f64]> {
-    arr.as_slice()
-        .map_err(|_| PyValueError::new_err(format!("'{name}' must be a contiguous 1D float64 array.")))
+    arr.as_slice().map_err(|_| {
+        PyValueError::new_err(format!("'{name}' must be a contiguous 1D float64 array."))
+    })
 }
 
 fn contiguous_u32<'a, 'py>(arr: &'a PyReadonlyArray1<'py, u32>, name: &str) -> PyResult<&'a [u32]> {
-    arr.as_slice()
-        .map_err(|_| PyValueError::new_err(format!("'{name}' must be a contiguous 1D uint32 array.")))
+    arr.as_slice().map_err(|_| {
+        PyValueError::new_err(format!("'{name}' must be a contiguous 1D uint32 array."))
+    })
 }
 
 fn collect_u32_slices<'a, 'py>(
@@ -2016,10 +2272,7 @@ fn get_opt<'py, T: FromPyObject<'py>>(
     }
 }
 
-fn get_opt_dict<'py>(
-    dict: &Bound<'py, PyDict>,
-    key: &str,
-) -> PyResult<Option<Bound<'py, PyDict>>> {
+fn get_opt_dict<'py>(dict: &Bound<'py, PyDict>, key: &str) -> PyResult<Option<Bound<'py, PyDict>>> {
     match dict.get_item(key)? {
         Some(v) if !v.is_none() => Ok(Some(v.downcast_into::<PyDict>()?)),
         _ => Ok(None),
@@ -2030,7 +2283,10 @@ pub(crate) fn build_enet_from_pydict(
     dict: Option<&Bound<'_, PyDict>>,
     seed: u64,
 ) -> PyResult<ElasticNetLearner> {
-    let mut cfg = ElasticNetConfig { seed, ..Default::default() };
+    let mut cfg = ElasticNetConfig {
+        seed,
+        ..Default::default()
+    };
     if let Some(d) = dict {
         if let Some(v) = d.get_item("alpha")? {
             cfg.alpha = v.extract()?;
@@ -2064,7 +2320,10 @@ pub(crate) fn build_gbdt_from_pydict(
     dict: Option<&Bound<'_, PyDict>>,
     seed: u64,
 ) -> PyResult<GbdtLearner> {
-    let mut cfg = GbdtConfig { seed, ..Default::default() };
+    let mut cfg = GbdtConfig {
+        seed,
+        ..Default::default()
+    };
     if let Some(d) = dict {
         if let Some(v) = d.get_item("n_estimators")? {
             cfg.n_estimators = v.extract()?;
@@ -2099,11 +2358,17 @@ fn resolve_hybrid_py_learner(
     label: &str,
 ) -> PyResult<HybridPyLearner> {
     match kind {
-        "rust_elasticnet" => Ok(HybridPyLearner::Native(build_enet_from_pydict(enet_dict, seed)?)),
-        "rust_gbdt" => Ok(HybridPyLearner::Gbdt(build_gbdt_from_pydict(enet_dict, seed)?)),
+        "rust_elasticnet" => Ok(HybridPyLearner::Native(build_enet_from_pydict(
+            enet_dict, seed,
+        )?)),
+        "rust_gbdt" => Ok(HybridPyLearner::Gbdt(build_gbdt_from_pydict(
+            enet_dict, seed,
+        )?)),
         "host" => {
             let estimator = host_obj.ok_or_else(|| {
-                PyValueError::new_err(format!("learner kind 'host' requires a non-None '{label}'."))
+                PyValueError::new_err(format!(
+                    "learner kind 'host' requires a non-None '{label}'."
+                ))
             })?;
             Ok(HybridPyLearner::Host(PyEstimatorBridge { estimator }))
         }
@@ -2117,10 +2382,16 @@ fn parse_fe_strategy_py(raw: &str) -> PyResult<FeStrategy> {
     match raw {
         "none" => Ok(FeStrategy::None),
         "within" => Ok(FeStrategy::Within),
-        "cre" => Ok(FeStrategy::Cre { include_time_means: false }),
-        "cre_twoway" => Ok(FeStrategy::Cre { include_time_means: true }),
+        "cre" => Ok(FeStrategy::Cre {
+            include_time_means: false,
+        }),
+        "cre_twoway" => Ok(FeStrategy::Cre {
+            include_time_means: true,
+        }),
         "ife" => Ok(FeStrategy::None),
-        other => Err(PyValueError::new_err(format!("Unknown fe_strategy '{other}'."))),
+        other => Err(PyValueError::new_err(format!(
+            "Unknown fe_strategy '{other}'."
+        ))),
     }
 }
 
@@ -2133,8 +2404,14 @@ pub(crate) fn parse_resampling_py(
     match raw {
         "unit_kfold" => Ok(ResamplingStrategy::UnitKFold { k_unit }),
         "block_time_kfold" => Ok(ResamplingStrategy::BlockTimeKFold { k_time, embargo }),
-        "two_way_kfold" => Ok(ResamplingStrategy::TwoWayKFold { k_unit, k_time, embargo }),
-        other => Err(PyValueError::new_err(format!("Unknown resampling scheme '{other}'."))),
+        "two_way_kfold" => Ok(ResamplingStrategy::TwoWayKFold {
+            k_unit,
+            k_time,
+            embargo,
+        }),
+        other => Err(PyValueError::new_err(format!(
+            "Unknown resampling scheme '{other}'."
+        ))),
     }
 }
 
@@ -2196,7 +2473,11 @@ fn recompute_scalar_hac_se_py(
     let mut j_mat = Mat::<f64>::zeros(1, 1);
     j_mat[(0, 0)] = jacobian;
 
-    let hac_cfg = HacConfig { kernel, bandwidth, ..Default::default() };
+    let hac_cfg = HacConfig {
+        kernel,
+        bandwidth,
+        ..Default::default()
+    };
 
     let res = match vce_type {
         "driscoll_kraay" => {

@@ -15,7 +15,9 @@ fn hdfe_three_way_unbalanced_orthogonality() {
         .collect();
 
     let solver = HdfeSolver::new(&[&firm, &worker, &year], y.len(), None).unwrap();
-    let info = solver.demean_col_in_place(&mut y, &HdfeConfig::default()).unwrap();
+    let info = solver
+        .demean_col_in_place(&mut y, &HdfeConfig::default())
+        .unwrap();
     assert!(info.converged && info.iterations < 50);
 
     for factor in [&firm, &worker, &year] {
@@ -34,7 +36,9 @@ fn cgm_two_way_exact_inclusion_exclusion() {
     let firm: Vec<u32> = vec![0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3];
     let year: Vec<u32> = vec![0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2];
     let obs: Vec<u32> = (0..12).collect();
-    let vals = [1.2, -0.5, 0.8, -1.1, 0.3, 0.9, 0.4, -0.7, 1.5, -0.6, 0.2, -1.0];
+    let vals = [
+        1.2, -0.5, 0.8, -1.1, 0.3, 0.9, 0.4, -0.7, 1.5, -0.6, 0.2, -1.0,
+    ];
 
     let mut scores = Mat::<f64>::zeros(12, 1);
     for (i, &v) in vals.iter().enumerate() {
