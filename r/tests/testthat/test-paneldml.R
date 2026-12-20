@@ -237,7 +237,7 @@ test_that("plpr() integrates Tier 2 mlr3 learners and SuperLearner stacking", {
   skip_if_not_installed("mlr3")
   skip_if_not_installed("mlr3learners")
 
-  df <- make_twfe_panel(n_units = 60L, n_times = 8L, p = 4L)
+  df <- make_cre_panel(n_units = 60L, n_times = 8L, p = 4L)
   lrn_lm <- mlr3::lrn("regr.lm")
 
   fit <- plpr(

@@ -143,10 +143,10 @@ jobs:
         shell: bash
         run: rustup target add x86_64-pc-windows-gnu
       - uses: r-lib/actions/setup-r@v2
-      - name: Install R testthat dependency
+      - name: Install R testthat and suggested mlr3 dependencies
         shell: bash
         run: |
-          Rscript -e "repos <- c(RSPM = Sys.getenv('RSPM'), CRAN = 'https://cloud.r-project.org'); repos <- repos[nzchar(repos)]; install.packages('testthat', repos = repos); stopifnot(requireNamespace('testthat', quietly = TRUE))"
+          Rscript -e "repos <- c(RSPM = Sys.getenv('RSPM'), CRAN = 'https://cloud.r-project.org'); repos <- repos[nzchar(repos)]; pkgs <- c('testthat', 'mlr3', 'mlr3learners'); install.packages(pkgs, repos = repos); invisible(lapply(pkgs, function(p) stopifnot(requireNamespace(p, quietly = TRUE))))"
       - shell: bash
         run: R CMD check --as-cran --no-manual paneldml_*.tar.gz
         env:
