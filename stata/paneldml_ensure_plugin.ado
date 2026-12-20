@@ -3,18 +3,23 @@ program define paneldml_ensure_plugin
     version 17.0
     capture program list paneldml_plugin
     if _rc == 0 exit
+
     local os = lower("`c(os)'")
     local mach = lower("`c(machine_type)'")
     local arch "linux64"
     if "`os'" == "windows" local arch "win64"
     else if "`os'" == "macosx" local arch = cond(strpos("`mach'", "arm") > 0 | strpos("`mach'", "apple") > 0, "mac_arm64", "mac_x86_64")
     local pname "paneldml_`arch'.plugin"
-    capture program define paneldml_plugin, plugin using("`pname'")
+
+    * Try loading from adopath first via top-level runner (Stata forbids nested program define)
+    _paneldml_load_plugin "`pname'"
     if _rc == 0 exit
-    local pdir "`c(sysdir_plus)'p"
+
+    local pdir = subinstr("`c(sysdir_plus)'p", "\", "/", .)
     capture mkdir "`pdir'"
     local dest "`pdir'/`pname'"
     local url "https://github.com/azontoghost/paneldml/releases/latest/download/`pname'"
+
     capture confirm file "`dest'"
     if _rc != 0 {
         di as text "Downloading prebuilt Rust plugin `pname' from GitHub Releases..."
@@ -26,14 +31,32 @@ program define paneldml_ensure_plugin
             exit _rc
         }
     }
-    capture program define paneldml_plugin, plugin using("`dest'")
+
+    _paneldml_load_plugin "`dest'"
     if _rc != 0 {
-        di as text "Cached plugin `pname' failed to load (rc=" _rc "); refreshing from GitHub Releases..."
+        di as text "Refreshing cached plugin `pname' from GitHub Releases..."
         capture copy "`url'" "`dest'", replace
         if _rc != 0 {
             di as error "Failed to refresh `pname' from `url'."
             exit _rc
         }
-        program define paneldml_plugin, plugin using("`dest'")
+        _paneldml_load_plugin "`dest'"
+        if _rc != 0 {
+            di as error "Failed to load Stata plugin `dest' (rc=" _rc ")."
+            exit _rc
+        }
     }
+end
+
+program define _paneldml_load_plugin
+    version 17.0
+    args plugin_path
+    tempfile loader
+    tempname fh
+    file open `fh' using "`loader'", write text replace
+    file write `fh' "capture program drop paneldml_plugin" _n
+    file write `fh' `"program paneldml_plugin, plugin using("`plugin_path'")"' _n
+    file close `fh'
+    capture quietly run "`loader'"
+    exit _rc
 end
