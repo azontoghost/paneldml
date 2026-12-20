@@ -14,10 +14,11 @@ program define paneldml_ensure_plugin
     local pdir "`c(sysdir_plus)'p"
     capture mkdir "`pdir'"
     local dest "`pdir'/`pname'"
+    local url "https://github.com/azontoghost/paneldml/releases/latest/download/`pname'"
     capture confirm file "`dest'"
     if _rc != 0 {
         di as text "Downloading prebuilt Rust plugin `pname' from GitHub Releases..."
-        capture noisily copy "https://github.com/azontoghost/paneldml/releases/latest/download/`pname'" "`dest'", replace
+        capture noisily copy "`url'" "`dest'", replace
         if _rc != 0 {
             di as error "Failed to download `pname'. Download `paneldml_stata_bundle.zip` manually from:"
             di as error "  https://github.com/azontoghost/paneldml/releases/latest"
@@ -25,5 +26,14 @@ program define paneldml_ensure_plugin
             exit _rc
         }
     }
-    program define paneldml_plugin, plugin using("`dest'")
+    capture program define paneldml_plugin, plugin using("`dest'")
+    if _rc != 0 {
+        di as text "Cached plugin `pname' failed to load (rc=" _rc "); refreshing from GitHub Releases..."
+        capture noisily copy "`url'" "`dest'", replace
+        if _rc != 0 {
+            di as error "Failed to refresh `pname' from `url'."
+            exit _rc
+        }
+        program define paneldml_plugin, plugin using("`dest'")
+    }
 end
