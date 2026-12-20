@@ -84,6 +84,7 @@ static NEXT_CACHE_ID: AtomicU64 = AtomicU64::new(1);
 static LAST_FIT: Mutex<Option<CachedStataFit>> = Mutex::new(None);
 
 #[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn pginit(p: *mut std::ffi::c_void) -> i32 {
     unsafe { spi_pginit(p) }
 }
