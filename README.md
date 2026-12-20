@@ -5,7 +5,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/azontoghost/paneldml)](https://github.com/azontoghost/paneldml/releases/latest)
 [![Web Workbench](https://img.shields.io/badge/Web%20Workbench-Live%20WASM-1f4e79)](https://azontoghost.github.io/paneldml/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/azontoghost/paneldml/blob/main/examples/paneldml_quickstart.ipynb)
-[![PyPI version](https://img.shields.io/pypi/v/paneldml.svg)](https://pypi.org/project/paneldml/)
+[![PyPI version](https://img.shields.io/pypi/v/paneldml.svg?label=PyPI&color=3776ab)](https://pypi.org/project/paneldml/)
 [![R CRAN](https://img.shields.io/badge/R%20CRAN-0.1.0%20submitted-276dc3.svg)](#r)
 [![Stata](https://img.shields.io/badge/Stata-17%2B%20SPI%20Plugin-1a5276.svg)](#stata)
 [![Rust MSRV](https://img.shields.io/badge/Rust-1.78%2B-dea584.svg)](https://www.rust-lang.org/)
