@@ -4,7 +4,7 @@ program define paneldml_sens, rclass
     if "`e(cmd)'" != "paneldml" error 301
     if !inlist("`e(subcmd)'", "plpr", "lpdml") error 198
 
-    syntax [, R2Y(real 0.05) R2D(real 0.05) NUll(real 0) CONtour]
+    syntax [, r2y(real 0.05) r2d(real 0.05) NUll(real 0) CONtour]
 
     paneldml_ensure_plugin
     plugin call paneldml_plugin, "sensitivity" "`r2y'" "`r2d'" "`null'"
