@@ -16,7 +16,7 @@ $(STATLIB):
 	fi
 	mkdir -p $(CARGOTMP)
 	if [ -f ./rust/vendor-config.toml ]; then \
-		cp ./rust/vendor-config.toml $(CARGOTMP)/config.toml; \
+		sed 's|directory = "vendor"|directory = "rust/vendor"|g' ./rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
 	fi
 	if [ "$(NOT_CRAN)" != "true" ]; then \
 		export CARGO_BUILD_JOBS=2; \

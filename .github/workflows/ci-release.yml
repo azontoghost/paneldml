@@ -139,7 +139,11 @@ jobs:
           name: r-cran-tarball
       - uses: dtolnay/rust-toolchain@stable
       - uses: r-lib/actions/setup-r@v2
+      - name: Install R testthat dependency
+        run: Rscript -e "install.packages('testthat', repos = 'https://cloud.r-project.org')"
       - run: R CMD check --as-cran --no-manual paneldml_*.tar.gz
+        env:
+          _R_CHECK_FORCE_SUGGESTS_: "false"
 
   # ---------------------------------------------------------------------------
   # 4. Stata 4-OS SPI Plugins + Symbol Audit + Bundle

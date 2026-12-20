@@ -16,7 +16,7 @@ $(STATLIB):
 	fi
 	mkdir -p $(CARGOTMP)
 	if [ -f ./rust/vendor-config.toml ]; then \
-		cp ./rust/vendor-config.toml $(CARGOTMP)/config.toml; \
+		sed 's|directory = "vendor"|directory = "rust/vendor"|g' ./rust/vendor-config.toml > $(CARGOTMP)/config.toml; \
 	fi
 	# CRAN policy: cap parallel rustc jobs to 2 unless NOT_CRAN=true
 	if [ "$(NOT_CRAN)" != "true" ]; then \
