@@ -870,7 +870,7 @@ export function BenchmarksParitySection({
                 </span>
               ) : (
                 <span className="font-semibold text-ink">
-                  Template Preview (JSS Tables 5–7 · % EXPORT TARGET)
+                  Template Preview (Benchmark Tables · % EXPORT TARGET)
                 </span>
               )}
             </div>

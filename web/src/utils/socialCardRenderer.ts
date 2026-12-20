@@ -234,7 +234,7 @@ export function downloadRefereeScorecardPng(
 
   ctx.fillStyle = accent;
   ctx.font = '600 16px "IBM Plex Mono", monospace';
-  ctx.fillText('PANELDML  ·  60-SECOND JSS REFEREE STRESS-TEST', 84, 92);
+  ctx.fillText('PANELDML  ·  60-SECOND REFEREE STRESS-TEST', 84, 92);
 
   ctx.fillStyle = muted;
   ctx.textAlign = 'right';

@@ -9772,7 +9772,6 @@ paneldml/
 ├── r/                              # CRAN R package (DESCRIPTION, Makevars, R/, tests/)
 ├── stata/                          # Stata commands (.ado), SMCL help (.sthlp), stata.toc, paneldml.pkg
 ├── benchmarks/                     # Parquet-backed tri-language Monte Carlo & scaling suite
-├── paper/                          # Journal of Statistical Software (JSS) companion manuscript
 ├── scripts/                        # CRAN offline vendoring & cross-language equivalence scripts
 └── .github/workflows/              # CI/CD matrix: PyPI wheels, CRAN checks, 4 Stata .plugin binaries
 \`\`\`
@@ -9794,7 +9793,7 @@ bash scripts/vendor_r_cran.sh && R CMD build --no-manual r && R CMD check --as-c
 # Reproducible Monte Carlo suite (DGPs 1-5 + scaling track)
 cd benchmarks
 make quick        # Fast CI smoke benchmark (R = 50, Python + R)
-make opensource   # Full open-source paper benchmark (R = 500, Python + R)
+make opensource   # Full open-source benchmark (R = 500, Python + R)
 make all          # Full tri-language replication including Stata ddml & reghdfe
 \`\`\`
 
@@ -9802,15 +9801,15 @@ make all          # Full tri-language replication including Stata ddml & reghdfe
 
 ## Citation
 
-If you use \`paneldml\` in academic research, please cite the software and companion paper:
+If you use \`paneldml\` in academic research, please cite the software:
 
 \`\`\`bibtex
-@article{Sarkodie2026paneldml,
+@software{Sarkodie2026paneldml,
   author  = {Sarkodie, Samuel Asumadu},
-  title   = {\\pkg{paneldml}: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in \\proglang{Python}, \\proglang{R}, and \\proglang{Stata}},
-  journal = {Journal of Statistical Software},
+  title   = {paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in Python, R, and Stata},
   year    = {2026},
-  note    = {Software version 0.1.0, \\url{https://github.com/azontoghost/paneldml}}
+  version = {0.1.0},
+  url     = {https://github.com/azontoghost/paneldml}
 }
 \`\`\`
 

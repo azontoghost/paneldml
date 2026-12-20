@@ -32,9 +32,6 @@ const BenchmarksParitySection = lazy(() =>
     default: m.BenchmarksParitySection,
   }))
 );
-const JssManuscriptSection = lazy(() =>
-  import('./components/JssManuscriptSection').then((m) => ({ default: m.JssManuscriptSection }))
-);
 const EstimatorWizard = lazy(() =>
   import('./components/EstimatorWizard').then((m) => ({ default: m.EstimatorWizard }))
 );
@@ -65,18 +62,17 @@ const SECTION_SHORTCUT_IDS = [
   'api-studio',
   'diagnostics',
   'benchmarks',
-  'jss-paper',
 ] as const;
 
 const ROLE_TRACK_SECTIONS: Record<RoleTrack, Set<string>> = {
-  all: new Set(['models', 'algorithms', 'rust-gpu', 'api-studio', 'diagnostics', 'benchmarks', 'jss-paper']),
-  economist: new Set(['models', 'api-studio', 'diagnostics', 'jss-paper']),
+  all: new Set(['models', 'algorithms', 'rust-gpu', 'api-studio', 'diagnostics', 'benchmarks']),
+  economist: new Set(['models', 'api-studio', 'diagnostics']),
   systems: new Set(['algorithms', 'rust-gpu', 'benchmarks']),
-  referee: new Set(['diagnostics', 'benchmarks', 'jss-paper']),
+  referee: new Set(['diagnostics', 'benchmarks']),
 };
 
 const ROLE_LABELS: { id: RoleTrack; label: string }[] = [
-  { id: 'all', label: 'All (7)' },
+  { id: 'all', label: 'All (6)' },
   { id: 'economist', label: 'Applied Economist' },
   { id: 'systems', label: 'Rust / Systems' },
   { id: 'referee', label: 'Journal Referee' },
@@ -161,7 +157,7 @@ export default function App() {
         setExportOpen((prev) => !prev);
       } else if (lower === 'g') {
         document.getElementById('api-studio')?.scrollIntoView({ behavior: 'smooth' });
-      } else if (e.key >= '1' && e.key <= '7') {
+      } else if (e.key >= '1' && e.key <= '6') {
         const targetId = SECTION_SHORTCUT_IDS[Number(e.key) - 1];
         if (targetId) {
           setRoleTrack('all');
@@ -376,13 +372,6 @@ export default function App() {
                 >
                   Diagnostics &amp; OVB
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleJumpSection('jss-paper')}
-                  className="px-3 py-2.5 text-xs font-medium text-ink-secondary hover:text-accent underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  JSS Paper &amp; BibTeX
-                </button>
               </div>
             </div>
 
@@ -577,14 +566,14 @@ export default function App() {
               <span>
                 Focused Track active:{' '}
                 <strong className="text-accent">{ROLE_LABELS.find((r) => r.id === roleTrack)?.label}</strong> — displaying{' '}
-                {visible.size} of 7 monograph sections.
+                {visible.size} of 6 monograph sections.
               </span>
               <button
                 type="button"
                 onClick={() => setRoleTrack('all')}
                 className="font-semibold text-accent underline underline-offset-2 hover:text-accent-hover cursor-pointer"
               >
-                Show all 7 sections
+                Show all 6 sections
               </button>
             </div>
           )}
@@ -662,12 +651,6 @@ export default function App() {
           />
         </Suspense>
 
-        {/* Section 07: JSS Manuscript Blueprint & Citation Hub */}
-        {visible.has('jss-paper') && (
-          <Suspense fallback={<SectionFallback label="Section 07 · JSS Manuscript & Citations" />}>
-            <JssManuscriptSection />
-          </Suspense>
-        )}
       </main>
 
       <SectionRailNav visibleSections={visible} onJumpSection={handleJumpSection} />
@@ -713,13 +696,6 @@ export default function App() {
               className="hover:text-accent transition-colors cursor-pointer"
             >
               Benchmarks
-            </button>
-            <button
-              type="button"
-              onClick={() => handleJumpSection('jss-paper')}
-              className="hover:text-accent transition-colors cursor-pointer"
-            >
-              JSS Paper
             </button>
             <button
               type="button"

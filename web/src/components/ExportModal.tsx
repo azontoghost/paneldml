@@ -1,5 +1,5 @@
-import { Archive, Check, Copy, Download, ExternalLink, Terminal, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { Archive, Check, Copy, Download, Terminal, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import {
   ApiConfigState,
   buildFullMarkdownSpec,
@@ -13,17 +13,17 @@ import {
 } from '../data/specData';
 import { BENCHMARK_SCENARIOS, PARITY_TEST_FILES } from '../data/benchmarksAndTests';
 import { CI_ARTIFACT_FILES } from '../data/ciReleaseData';
-import {
-  buildJssLatexTemplate,
-  COURSE_SYLLABUS_PACK,
-  JSS_PAPER_BIBTEX,
-  JSS_REPLICATION_MAKEFILE,
-  PANELDML_CITATION_CFF,
-} from '../data/jssManuscript';
 import { CARGO_PYTHON_MANIFESTS, CRAN_R_MANIFESTS } from '../data/packagingManifests';
 import { WRAPPER_ARTIFACT_FILES } from '../data/wrappersAndStata';
 import { buildZipBlob } from '../utils/zipBuilder';
-import { PANELDML_BIBTEX } from './CitationHub';
+
+const PANELDML_BIBTEX = `@software{paneldml2026,
+  title   = {paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in Python, R, and Stata},
+  author  = {Sarkodie, Samuel Asumadu},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/azontoghost/paneldml}
+}`;
 
 interface ExportModalProps {
   open: boolean;
@@ -31,7 +31,7 @@ interface ExportModalProps {
   config: ApiConfigState;
 }
 
-type ExportFormat = 'markdown' | 'json' | 'latex' | 'ipynb' | 'qmd' | 'pap';
+type ExportFormat = 'markdown' | 'json' | 'ipynb' | 'qmd' | 'pap';
 
 function buildJupyterNotebook(config: ApiConfigState): string {
   const snippets = generateCodeSnippets(config);
@@ -144,13 +144,9 @@ export function ExportModal({ open, onClose, config }: ExportModalProps) {
   const [format, setFormat] = useState<ExportFormat>('markdown');
   const [copied, setCopied] = useState(false);
   const [copiedColab, setCopiedColab] = useState(false);
-  const overleafFormRef = useRef<HTMLFormElement | null>(null);
-
-  const jssLatex = useMemo(() => buildJssLatexTemplate(), []);
 
   const content = useMemo(() => {
     if (format === 'markdown') return buildFullMarkdownSpec(config);
-    if (format === 'latex') return jssLatex;
     if (format === 'ipynb') return buildJupyterNotebook(config);
     if (format === 'qmd') return buildQuartoDocument(config);
     if (format === 'pap') return buildPreAnalysisPlan(config);
@@ -180,7 +176,7 @@ export function ExportModal({ open, onClose, config }: ExportModalProps) {
       null,
       2
     );
-  }, [format, config, jssLatex]);
+  }, [format, config]);
 
   if (!open) return null;
 
@@ -205,7 +201,6 @@ ${snippets.python}`;
     const meta: Record<ExportFormat, { filename: string; mime: string }> = {
       markdown: { filename: 'paneldml-feature-spec.md', mime: 'text/markdown;charset=utf-8' },
       json: { filename: 'paneldml-feature-spec.json', mime: 'application/json;charset=utf-8' },
-      latex: { filename: 'paneldml_jss.tex', mime: 'application/x-tex;charset=utf-8' },
       ipynb: {
         filename: `paneldml-${config.estimator.toLowerCase()}.ipynb`,
         mime: 'application/x-ipynb+json;charset=utf-8',
@@ -274,15 +269,9 @@ ${snippets.python}`;
       { path: 'paneldml-replication-kit/README.md', content: repoReadme },
       { path: 'paneldml-replication-kit/README-spec.md', content: buildFullMarkdownSpec(config) },
       { path: 'paneldml-replication-kit/packaging/README.md', content: repoReadme },
-      { path: 'paneldml-replication-kit/paneldml_jss.tex', content: jssLatex },
-      { path: 'paneldml-replication-kit/paper/paneldml_jss.tex', content: jssLatex },
-      { path: 'paneldml-replication-kit/paper/paneldml.bib', content: JSS_PAPER_BIBTEX },
-      { path: 'paneldml-replication-kit/Makefile', content: JSS_REPLICATION_MAKEFILE },
       { path: 'paneldml-replication-kit/CITATION.bib', content: PANELDML_BIBTEX },
-      { path: 'paneldml-replication-kit/CITATION.cff', content: PANELDML_CITATION_CFF },
-      { path: 'paneldml-replication-kit/teaching/phd_course_module.md', content: COURSE_SYLLABUS_PACK },
       { path: 'paneldml-replication-kit/notebooks/paneldml_analysis.ipynb', content: buildJupyterNotebook(config) },
-      { path: 'paneldml-replication-kit/notebooks/paneldml_manuscript.qmd', content: buildQuartoDocument(config) },
+      { path: 'paneldml-replication-kit/notebooks/paneldml_analysis.qmd', content: buildQuartoDocument(config) },
       { path: 'paneldml-replication-kit/pre_analysis_plan.md', content: buildPreAnalysisPlan(config) },
       { path: 'paneldml-replication-kit/examples/run_python.py', content: snippets.python },
       { path: 'paneldml-replication-kit/examples/run_r.R', content: snippets.r },
@@ -322,7 +311,6 @@ ${snippets.python}`;
   const formatButtons: [ExportFormat, string][] = [
     ['markdown', 'Spec (.md)'],
     ['json', 'JSON (.json)'],
-    ['latex', 'JSS (.tex)'],
     ['ipynb', 'Jupyter (.ipynb)'],
     ['qmd', 'Quarto (.qmd)'],
     ['pap', 'Pre-Analysis Plan'],
@@ -346,8 +334,8 @@ ${snippets.python}`;
               Export Specification, Notebooks, Pre-Analysis Plan &amp; Replication Kit
             </h3>
             <p className="text-xs text-ink-muted mt-0.5">
-              Download executable Jupyter (.ipynb), Quarto (.qmd), AEA/EGAP Pre-Analysis Plan, JSS
-              LaTeX (.tex), or the complete .zip replication archive.
+              Download executable Jupyter (.ipynb), Quarto (.qmd), AEA/EGAP Pre-Analysis Plan, or
+              the complete .zip replication archive.
             </p>
           </div>
           <button
@@ -379,25 +367,6 @@ ${snippets.python}`;
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <form
-              ref={overleafFormRef}
-              method="POST"
-              action="https://www.overleaf.com/docs"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden"
-            >
-              <input type="hidden" name="snip_name" value="paneldml_jss.tex" />
-              <input type="hidden" name="snip" value={jssLatex} />
-            </form>
-            <button
-              type="button"
-              onClick={() => overleafFormRef.current?.submit()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-ink-strong bg-surface border border-rule-strong hover:bg-surface-hover rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Open in Overleaf</span>
-            </button>
             <button
               type="button"
               onClick={handleCopyColabCell}

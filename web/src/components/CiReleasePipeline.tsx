@@ -414,7 +414,7 @@ export function CiReleasePipeline() {
                 Mandatory CRAN policy guardrails enforced by{' '}
                 <span className="font-mono">r/src/Makevars</span>,{' '}
                 <span className="font-mono">r/src/Makevars.win</span>, and{' '}
-                <span className="font-mono">scripts/vendor_r_cran.sh</span> before submission.
+                <span className="font-mono">scripts/vendor_r_cran.sh</span> before packaging.
               </p>
             </div>
 

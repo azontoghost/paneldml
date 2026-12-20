@@ -850,13 +850,13 @@ net install paneldml, from("https://raw.githubusercontent.com/azontoghost/paneld
 help paneldml
 
 # ---------------------------------------------------------------------------
-# 2. SSC Submission Notes (baum@bc.edu)
+# 2. Flat Package Manifest Notes
 # ---------------------------------------------------------------------------
-# SSC builds a flat manifest (standard 'f' lines instead of 'g' platform lines).
+# Flat package archives use standard 'f' lines instead of 'g' platform lines.
 # Because paneldml.ado dispatches via architecture-suffixed filenames
 # (paneldml_win64.plugin, paneldml_mac_arm64.plugin, paneldml_mac_x86_64.plugin,
-# paneldml_linux64.plugin), SSC can list all 4 plugins as 'f' lines with zero
-# edits to paneldml.ado.
+# paneldml_linux64.plugin), flat manifests can list all 4 plugins as 'f' lines
+# with zero edits to paneldml.ado.
 
 # ---------------------------------------------------------------------------
 # 3. Local Pre-Release Verification Script

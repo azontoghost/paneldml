@@ -89,14 +89,6 @@ export function CommandPalette({
         keywords: 'benchmarks monte carlo coverage viral png svg proptest fuzzing parity',
         run: () => onJumpSection('benchmarks'),
       },
-      {
-        id: 'sec-jss',
-        category: 'Section',
-        title: '07. JSS Manuscript Blueprint, BibTeX & Citation Hub',
-        subtitle: '37-page jss.cls outline, notation table, referee checklist, BibTeX/APA',
-        keywords: 'jss manuscript latex bibtex citation referee checklist makefile',
-        run: () => onJumpSection('jss-paper'),
-      },
     ];
 
     const models: PaletteItem[] = ECONOMETRIC_MODELS.map((m) => ({
@@ -141,7 +133,7 @@ export function CommandPalette({
         id: 'act-role-econ',
         category: 'View Track',
         title: 'Switch Track: Applied Economist',
-        subtitle: 'Focuses Models, Wizard, CSV Sandbox, API Studio, Diagnostics & JSS',
+        subtitle: 'Focuses Models, Wizard, CSV Sandbox, API Studio & Diagnostics',
         keywords: 'track role applied economist filter',
         run: () => onSetRole('economist'),
       },
@@ -157,14 +149,14 @@ export function CommandPalette({
         id: 'act-role-ref',
         category: 'View Track',
         title: 'Switch Track: Journal Referee / Replication Reviewer',
-        subtitle: 'Focuses Diagnostics, Monte Carlo Coverage, Parity & JSS Checklist',
+        subtitle: 'Focuses Diagnostics, Monte Carlo Coverage & Parity',
         keywords: 'track role referee reviewer replication',
         run: () => onSetRole('referee'),
       },
       {
         id: 'act-role-all',
         category: 'View Track',
-        title: 'Reset Track: Show All 7 Sections',
+        title: 'Reset Track: Show All 6 Sections',
         subtitle: 'Display the complete technical monograph',
         keywords: 'track role all reset show',
         run: () => onSetRole('all'),

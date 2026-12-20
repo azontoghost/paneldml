@@ -14,7 +14,6 @@ const ALL_RAIL_SECTIONS: RailSectionItem[] = [
   { id: 'api-studio', num: '04', label: 'API & CSV Lab' },
   { id: 'diagnostics', num: '05', label: 'OVB & Referee' },
   { id: 'benchmarks', num: '06', label: 'Benchmarks' },
-  { id: 'jss-paper', num: '07', label: 'JSS & Citation' },
 ];
 
 interface SectionRailNavProps {

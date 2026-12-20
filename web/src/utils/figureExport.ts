@@ -37,7 +37,7 @@ function crc32(bytes: Uint8Array): number {
 
 /**
  * Injects an exact 300 DPI `pHYs` chunk right after the PNG `IHDR` chunk so
- * LaTeX graphicx, Preview, Acrobat, and journal submission pipelines read 300 DPI.
+ * LaTeX graphicx, Preview, Acrobat, and publication pipelines read 300 DPI.
  */
 function injectPng300DpiMetadata(pngBytes: Uint8Array): Uint8Array {
   // PNG signature (8 bytes) + IHDR chunk (4 len + 4 type + 13 data + 4 crc = 25 bytes) => offset 33
