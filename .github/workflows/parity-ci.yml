@@ -29,7 +29,9 @@ jobs:
         run: pip install maturin pytest numpy pandas scipy scikit-learn statsmodels
       - name: Build Python extension wheel (maturin)
         working-directory: python
-        run: maturin develop --release
+        run: |
+          maturin build --release --out ../dist
+          pip install ../dist/*.whl
       - name: Run Python test suite
         run: pytest -v python/tests/test_paneldml.py
       - name: Run JSS replication smoke benchmark
