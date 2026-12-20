@@ -2,9 +2,9 @@
 \alias{lpdml}
 \title{Dynamic Local Projection Double Machine Learning (LPDML)}
 \description{
-Estimates dynamic cumulative impulse responses across horizons \code{h = 0..H}
-with automatic horizon-expanded calendar embargoes and simultaneous wild
-cluster multiplier confidence bands.
+Estimates dynamic cumulative impulse response functions across horizons
+\code{h = 0..H} with automatic horizon-expanded calendar embargoes and
+simultaneous wild cluster multiplier confidence bands.
 }
 \usage{
 lpdml(
@@ -22,10 +22,10 @@ lpdml(
   embargo = 0L,
   vce = c("cluster", "driscoll_kraay", "newey_west"),
   cluster = NULL,
+  n_reps = 1L,
   n_boot = 2000L,
   weights = c("mammen", "rademacher"),
-  alpha = 0.05,
-  n_reps = 1L,
+  level = 0.95,
   seed = 42L
 )
 }
@@ -44,10 +44,10 @@ lpdml(
 \item{embargo}{Minimum temporal embargo buffer.}
 \item{vce}{Covariance estimator type.}
 \item{cluster}{Character vector of cluster ID columns.}
+\item{n_reps}{Number of repeated cross-fitting runs.}
 \item{n_boot}{Number of wild cluster bootstrap draws.}
 \item{weights}{Multiplier weight distribution (\code{"mammen"} or \code{"rademacher"}).}
-\item{alpha}{Nominal significance level for simultaneous bands.}
-\item{n_reps}{Number of repeated cross-fitting runs.}
+\item{level}{Nominal confidence level for simultaneous bands.}
 \item{seed}{Integer PRNG seed.}
 }
 \value{An object of class \code{"paneldml_lpdml"}.}

@@ -123,7 +123,7 @@ coef.paneldml_cate_blp    <- function(object, ...) object$coef
 #' @export
 vcov.paneldml_cate_blp    <- function(object, ...) object$vcov
 #' @export
-confint.paneldml_cate_blp <- function(object, parm, simultaneous = TRUE, ...) {
+confint.paneldml_cate_blp <- function(object, parm, level = 0.95, simultaneous = TRUE, ...) {
   lo <- if (simultaneous) object$ci_lower_sim else object$ci_lower_pw
   hi <- if (simultaneous) object$ci_upper_sim else object$ci_upper_pw
   cbind(lower = lo, upper = hi)
@@ -144,7 +144,7 @@ coef.paneldml_cate_gates <- function(object, ...) object$group_gamma
 #' @export
 vcov.paneldml_cate_gates <- function(object, ...) diag(object$group_se^2, nrow = length(object$group_se))
 #' @export
-confint.paneldml_cate_gates <- function(object, parm, simultaneous = TRUE, ...) {
+confint.paneldml_cate_gates <- function(object, parm, level = 0.95, simultaneous = TRUE, ...) {
   lo <- if (simultaneous) object$ci_lower_sim else object$ci_lower_pw
   hi <- if (simultaneous) object$ci_upper_sim else object$ci_upper_pw
   cbind(lower = lo, upper = hi)
@@ -181,9 +181,9 @@ plot.paneldml_cate_gates <- function(x, ...) {
     ggplot2::scale_x_continuous(breaks = df$idx, labels = df$group) +
     ggplot2::scale_fill_manual(values = c("95% Simultaneous (sup-t)" = "#c5d7ea", "95% Pointwise" = "#1d4e89")) +
     ggplot2::labs(
-      tag      = "PANELDML  ·  SECTION 05  ·  SORTED GATES PROFILE",
+      tag      = "PANELDML  |  SECTION 05  |  SORTED GATES PROFILE",
       title    = "Sorted Group Average Treatment Effects (GATES)",
-      subtitle = sprintf("Top-minus-bottom G%d - G1 = %+.3f (p = %.4f) · Overall BLP ATE = %+.3f",
+      subtitle = sprintf("Top-minus-bottom G%d - G1 = %+.3f (p = %.4f) | Overall BLP ATE = %+.3f",
                          nrow(df), x$top_minus_bottom, x$top_minus_bottom_p, x$blp_ate),
       caption  = "Source: paneldml CATE engine  |  Two-Way Clustered Wild Multiplier sup-t Bands",
       x = "Predicted CATE Quantile Group", y = "Subgroup Treatment Effect", fill = NULL

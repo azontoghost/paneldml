@@ -367,6 +367,7 @@ class PLPR:
         n_boot: int = 2000,
         weights: Literal["mammen", "rademacher"] = "mammen",
         alpha: float = 0.05,
+        seed: int | None = None,
     ) -> "PLPR":
         self._require_fitted()
         self._boot_res = _rs.wild_bootstrap_plpr_py(
@@ -375,7 +376,7 @@ class PLPR:
             n_boot=n_boot,
             weights=weights,
             alpha=alpha,
-            seed=self.seed + 101,
+            seed=self.seed + 101 if seed is None else int(seed),
         )
         return self
 

@@ -49,10 +49,10 @@ def run_python_suite(df: pd.DataFrame) -> dict[str, list[float] | float]:
     blp = cate.blp(moderators=["x1", "firm_size"], n_boot=2000, weights="mammen", seed=42)
     gates = cate.gates(n_groups=5, learner="rust_lasso", n_boot=2000, weights="mammen", seed=42)
     return {
-        "theta_hat": float(model.theta_),
-        "se_cluster": float(model.se_),
-        "boot_crit_sim": float(boot.sim_crit),
-        "boot_ci": [float(boot.ci_sim_low), float(boot.ci_sim_high)],
+        "theta_hat": float(model.theta),
+        "se_cluster": float(model.se),
+        "boot_crit_sim": float(model._boot_res.crit_simultaneous),
+        "boot_ci": [float(model._boot_res.sim_lower[0]), float(model._boot_res.sim_upper[0])],
         "blp_coef": blp.coef.tolist(),
         "blp_se": blp.se.tolist(),
         "blp_joint_het_p": float(blp.joint_het_p),
