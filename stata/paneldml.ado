@@ -80,11 +80,17 @@ program define paneldml, eclass
     }
 
     * Encode unit and time identifiers into 0-based integer indices
+    * (staggered_did keeps calendar timevar scale so t - cohort matches)
     tempvar uid_g tid_g
     quietly egen long `uid_g' = group(`unitvar') if `touse'
     quietly replace `uid_g' = `uid_g' - 1 if `touse'
-    quietly egen long `tid_g' = group(`timevar') if `touse'
-    quietly replace `tid_g' = `tid_g' - 1 if `touse'
+    if "`subcmd'" == "staggered_did" {
+        quietly gen long `tid_g' = `timevar' if `touse'
+    }
+    else {
+        quietly egen long `tid_g' = group(`timevar') if `touse'
+        quietly replace `tid_g' = `tid_g' - 1 if `touse'
+    }
 
     local n_x : word count `controls'
     local n_z : word count `instruments'
