@@ -44,6 +44,7 @@ use std::sync::{
 };
 
 extern "C" {
+    fn spi_pginit(p: *mut std::ffi::c_void) -> i32;
     fn spi_in1() -> i32;
     fn spi_in2() -> i32;
     fn spi_ifobs(obs: i32) -> u8;
@@ -81,6 +82,11 @@ struct CachedStataFit {
 
 static NEXT_CACHE_ID: AtomicU64 = AtomicU64::new(1);
 static LAST_FIT: Mutex<Option<CachedStataFit>> = Mutex::new(None);
+
+#[no_mangle]
+pub extern "C" fn pginit(p: *mut std::ffi::c_void) -> i32 {
+    unsafe { spi_pginit(p) }
+}
 
 #[no_mangle]
 pub extern "C" fn stata_call(argc: c_int, argv: *mut *mut c_char) -> i32 {

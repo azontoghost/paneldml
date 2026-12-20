@@ -33,6 +33,7 @@ double mock_spi_last_scalar(void) { return g_last_scalar; }
 int32_t mock_spi_scalar_writes(void) { return g_scalar_writes; }
 int32_t mock_spi_matrix_writes(void) { return g_matrix_writes; }
 
+int32_t spi_pginit(void *p) { (void)p; return 0x00030000; }
 int32_t spi_in1(void) { return g_in1; }
 int32_t spi_in2(void) { return g_in2; }
 uint8_t spi_ifobs(int32_t obs) { return (obs >= g_in1 && obs <= g_in2) ? 1 : 0; }

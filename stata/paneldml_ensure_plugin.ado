@@ -18,7 +18,7 @@ program define paneldml_ensure_plugin
     capture confirm file "`dest'"
     if _rc != 0 {
         di as text "Downloading prebuilt Rust plugin `pname' from GitHub Releases..."
-        capture noisily copy "`url'" "`dest'", replace
+        capture copy "`url'" "`dest'", replace
         if _rc != 0 {
             di as error "Failed to download `pname'. Download `paneldml_stata_bundle.zip` manually from:"
             di as error "  https://github.com/azontoghost/paneldml/releases/latest"
@@ -29,7 +29,7 @@ program define paneldml_ensure_plugin
     capture program define paneldml_plugin, plugin using("`dest'")
     if _rc != 0 {
         di as text "Cached plugin `pname' failed to load (rc=" _rc "); refreshing from GitHub Releases..."
-        capture noisily copy "`url'" "`dest'", replace
+        capture copy "`url'" "`dest'", replace
         if _rc != 0 {
             di as error "Failed to refresh `pname' from `url'."
             exit _rc

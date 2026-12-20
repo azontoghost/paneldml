@@ -200,9 +200,35 @@ jobs:
           mkdir -p stata-out
           cp target/${{ matrix.rust_target }}/release/${{ matrix.lib_name }} stata-out/${{ matrix.plugin_name }}
           if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
-            strings stata-out/${{ matrix.plugin_name }} | grep -E "stata_call|pginit"
+            python -c "
+          import struct
+          data = open('stata-out/${{ matrix.plugin_name }}', 'rb').read()
+          pe = struct.unpack_from('<I', data, 0x3C)[0]
+          opt = pe + 24
+          exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
+          n_sec = struct.unpack_from('<H', data, pe + 6)[0]
+          sec_off = opt + struct.unpack_from('<H', data, pe + 20)[0]
+          def rva2off(rva):
+              for i in range(n_sec):
+                  vs, va, rs, pa = struct.unpack_from('<4I', data, sec_off + i * 40 + 8)
+                  if va <= rva < va + max(vs, rs):
+                      return pa + (rva - va)
+              raise ValueError(rva)
+          eo = rva2off(exp_rva)
+          nn = struct.unpack_from('<I', data, eo + 24)[0]
+          no = rva2off(struct.unpack_from('<I', data, eo + 32)[0])
+          exps = [data[rva2off(struct.unpack_from('<I', data, no + 4 * i)[0]):].split(b'\x00', 1)[0].decode() for i in range(nn)]
+          print('PE exports:', exps)
+          assert 'stata_call' in exps and 'pginit' in exps, exps
+          "
+          elif [[ "${{ matrix.os }}" == macos-* ]]; then
+            nm -gU stata-out/${{ matrix.plugin_name }}
+            nm -gU stata-out/${{ matrix.plugin_name }} | grep -q "_stata_call"
+            nm -gU stata-out/${{ matrix.plugin_name }} | grep -q "_pginit"
           else
-            nm -gD stata-out/${{ matrix.plugin_name }} 2>/dev/null | grep -E "stata_call|pginit" || nm -gU stata-out/${{ matrix.plugin_name }} | grep -E "stata_call|pginit"
+            nm -gD stata-out/${{ matrix.plugin_name }}
+            nm -gD stata-out/${{ matrix.plugin_name }} | grep -q " stata_call"
+            nm -gD stata-out/${{ matrix.plugin_name }} | grep -q " pginit"
           fi
       - uses: actions/upload-artifact@v4
         with:

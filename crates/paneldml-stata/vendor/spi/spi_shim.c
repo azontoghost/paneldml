@@ -1,6 +1,13 @@
 // crates/paneldml-stata/vendor/spi/spi_shim.c
 #include "stplugin.h"
 
+ST_plugin *_stata_ = 0;
+
+ST_retcode spi_pginit(void *p) {
+    _stata_ = (ST_plugin *)p;
+    return SD_PLUGINVER;
+}
+
 ST_int     spi_in1(void)                                          { return SF_in1(); }
 ST_int     spi_in2(void)                                          { return SF_in2(); }
 ST_boolean spi_ifobs(ST_int obs)                                  { return SF_ifobs(obs); }
