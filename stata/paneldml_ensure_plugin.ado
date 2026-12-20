@@ -54,7 +54,7 @@ program define _paneldml_load_plugin
     args plugin_path
     tempfile loader
     tempname fh
-    quietly file open `fh' using "`loader'", write text replace
+    quietly file open `fh' using "`loader'", write text
     file write `fh' "capture program drop paneldml_plugin" _n
     file write `fh' `"program paneldml_plugin, plugin using("`plugin_path'")"' _n
     file close `fh'
