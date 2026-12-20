@@ -147,6 +147,13 @@ jobs:
         run: R CMD check --as-cran --no-manual paneldml_*.tar.gz
         env:
           _R_CHECK_FORCE_SUGGESTS_: "false"
+      - name: Print testthat failure log on error
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f paneldml.Rcheck/tests/testthat.Rout.fail ]; then
+            cat paneldml.Rcheck/tests/testthat.Rout.fail
+          fi
 
   # ---------------------------------------------------------------------------
   # 4. Stata 4-OS SPI Plugins + Symbol Audit + Bundle

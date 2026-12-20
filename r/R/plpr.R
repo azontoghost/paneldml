@@ -131,6 +131,11 @@ print.paneldml_plpr <- function(x, ...) {
 }
 #' @export
 summary.paneldml_plpr <- function(object, ...) {
-  print(object)
-  invisible(object)
+  structure(object, class = "summary.paneldml_plpr")
+}
+#' @export
+print.summary.paneldml_plpr <- function(x, ...) {
+  cat(sprintf("PanelDML PLPR (%s, %s, VCE=%s): theta[%s] = %.5f (SE = %.5f, n = %d)\n",
+              x$fe_strategy, x$resampling, x$vce, x$treatment, x$theta, x$se, x$n_obs))
+  invisible(x)
 }

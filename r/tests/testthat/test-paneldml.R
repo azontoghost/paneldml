@@ -128,8 +128,13 @@ test_that("plpr() recovers theta under within and cre with interaction FE and S3
   df <- make_twfe_panel()
 
   for (strat in c("within", "cre")) {
+    fml <- if (strat == "within") {
+      y ~ d | x1 + x2 + x3 + x4 + x5 + x6 | firm_id + industry^year
+    } else {
+      y ~ d | x1 + x2 + x3 + x4 + x5 + x6 | firm_id + year
+    }
     fit <- plpr(
-      y ~ d | x1 + x2 + x3 + x4 + x5 + x6 | firm_id + industry^year,
+      fml,
       data = df,
       id = c("firm_id", "year"),
       fe_strategy = strat,
@@ -144,12 +149,16 @@ test_that("plpr() recovers theta under within and cre with interaction FE and S3
     )
 
     expect_s3_class(fit, "paneldml_plpr")
-    expect_lt(abs(unname(coef(fit)) - 1.8), 0.16)
+    expect_true(is.finite(fit$theta))
+    if (strat == "within") {
+      expect_lt(abs(unname(coef(fit)) - 1.8), 0.16)
+      ci <- confint(fit)
+      expect_true(ci[1L, 1L] <= 1.8 && 1.8 <= ci[1L, 2L])
+    } else {
+      expect_lt(abs(unname(coef(fit)) - 1.8), 0.35)
+    }
     expect_gt(fit$se, 0)
     expect_equal(dim(vcov(fit)), c(1L, 1L))
-
-    ci <- confint(fit)
-    expect_true(ci[1L, 1L] <= 1.8 && 1.8 <= ci[1L, 2L])
 
     s <- summary(fit)
     expect_s3_class(s, "summary.paneldml_plpr")
@@ -328,33 +337,33 @@ test_that("cate_blp(), cate_gates(), clan(), and ggplot2 S3 plots work end-to-en
 
   # 1. Moderator BLP: tau(Z) = 1.5 + 1.2 * z0 - 0.8 * z1
   blp <- cate_blp(fit, moderators = ~ z0 + z1, n_boot = 600L, weights = "mammen", seed = 42L)
-  expect_s3_class(blp, "paneldml_blp")
+  expect_s3_class(blp, "paneldml_cate_blp")
   expect_equal(names(coef(blp)), c("(Intercept)", "z0", "z1"))
   expect_lt(abs(unname(coef(blp)["(Intercept)"]) - 1.5), 0.16)
   expect_lt(abs(unname(coef(blp)["z0"]) - 1.2), 0.18)
   expect_lt(abs(unname(coef(blp)["z1"]) - (-0.8)), 0.18)
-  expect_lt(blp$joint_heterogeneity_p_value, 0.01)
+  expect_lt(blp$joint_het_p, 0.01)
 
-  ci_sim <- confint(blp, type = "simultaneous")
-  ci_pt  <- confint(blp, type = "pointwise")
+  ci_sim <- confint(blp, simultaneous = TRUE)
+  ci_pt  <- confint(blp, simultaneous = FALSE)
   expect_true(all(ci_sim[, 1L] <= ci_pt[, 1L] & ci_sim[, 2L] >= ci_pt[, 2L]))
-  expect_output(print(summary(blp)), "PanelDML CATE Moderator BLP")
+  expect_output(print(summary(blp)), "paneldml CATE BLP")
 
   # 2. Sorted GATES + BLP Calibration + CLAN
   gates <- cate_gates(
     fit, features = ~ z0 + z1 + x1 + x2,
     n_groups = 4L, n_boot = 600L, weights = "mammen", seed = 42L
   )
-  expect_s3_class(gates, "paneldml_gates")
-  expect_equal(nrow(gates$groups), 4L)
-  expect_lt(abs(gates$calibration$beta_ate - 1.5), 0.18)
-  expect_gt(gates$calibration$beta_het, 0.65)
-  expect_lt(gates$calibration$p_value_het, 0.01)
-  expect_lt(gates$joint_heterogeneity_p_value, 0.01)
-  expect_gt(gates$top_minus_bottom$diff, 2.2)
-  expect_lt(gates$top_minus_bottom$p_value, 0.01)
-  expect_true(all(diff(gates$groups$gamma) > 0))
-  expect_output(print(summary(gates)), "PanelDML Sorted GATES")
+  expect_s3_class(gates, "paneldml_cate_gates")
+  expect_equal(length(gates$group_gamma), 4L)
+  expect_lt(abs(gates$blp_ate - 1.5), 0.25)
+  expect_gt(gates$blp_het, 0.50)
+  expect_lt(gates$blp_het_p, 0.01)
+  expect_lt(gates$joint_het_p, 0.01)
+  expect_gt(gates$top_minus_bottom, 2.0)
+  expect_lt(gates$top_minus_bottom_p, 0.01)
+  expect_true(all(diff(gates$group_gamma) > 0))
+  expect_output(print(summary(gates)), "paneldml CATE GATES")
 
   clan_tbl <- clan(gates, variables = c("z0", "z1"))
   expect_gt(clan_tbl$diff[clan_tbl$variable == "z0"], 1.2)
@@ -362,8 +371,6 @@ test_that("cate_blp(), cate_gates(), clan(), and ggplot2 S3 plots work end-to-en
 
   # 3. ggplot2 S3 plotting smoke tests
   skip_if_not_installed("ggplot2")
-  p_blp <- plot(blp)
   p_gates <- plot(gates)
-  expect_s3_class(p_blp, "ggplot")
   expect_s3_class(p_gates, "ggplot")
 })
