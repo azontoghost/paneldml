@@ -23,7 +23,9 @@ paneldml abdml n w (k ys), id(id year) lags(2) kfolds(4) seed(42)
 * ---------------------------------------------------------------------------
 * 3. Ancillary sample dataset: paneldml_sample.dta (All 8 estimators)
 * ---------------------------------------------------------------------------
-use paneldml_sample.dta, clear
+capture findfile paneldml_sample.dta
+if _rc == 0 use "`r(fn)'", clear
+else use paneldml_sample.dta, clear
 
 * Partially Linear Panel Regression (TWFE & Interactive Fixed Effects)
 paneldml plpr y d (x1 x2 x3 x4), absorb(firm_id year) id(firm_id year) festrategy(within) kfolds(4) seed(42)
