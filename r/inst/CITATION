@@ -9,5 +9,6 @@ bibentry(
   ),
   year    = "2026",
   note    = "R package version 0.1.0",
+  doi     = "10.5281/zenodo.25454749",
   url     = "https://github.com/azontoghost/paneldml"
 )

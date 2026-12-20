@@ -66,6 +66,7 @@ dev = [
 ]
 
 [project.urls]
+DOI = "https://doi.org/10.5281/zenodo.25454749"
 Homepage = "https://github.com/azontoghost/paneldml"
 Repository = "https://github.com/azontoghost/paneldml"
 Issues = "https://github.com/azontoghost/paneldml/issues"

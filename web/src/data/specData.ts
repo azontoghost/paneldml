@@ -9809,6 +9809,7 @@ If you use \`paneldml\` in academic research, please cite the software:
   title   = {paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in Python, R, and Stata},
   year    = {2026},
   version = {0.1.0},
+  doi     = {10.5281/zenodo.25454749},
   url     = {https://github.com/azontoghost/paneldml}
 }
 \`\`\`

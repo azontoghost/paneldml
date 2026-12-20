@@ -1,6 +1,7 @@
 # paneldml
 
 [![CI & Equivalence](https://github.com/azontoghost/paneldml/actions/workflows/ci-release.yml/badge.svg)](https://github.com/azontoghost/paneldml/actions/workflows/ci-release.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25454749.svg)](https://doi.org/10.5281/zenodo.25454749)
 [![GitHub Release](https://img.shields.io/github/v/release/azontoghost/paneldml)](https://github.com/azontoghost/paneldml/releases/latest)
 [![Web Workbench](https://img.shields.io/badge/Web%20Workbench-Live%20WASM-1f4e79)](https://azontoghost.github.io/paneldml/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/azontoghost/paneldml/blob/main/examples/paneldml_quickstart.ipynb)
@@ -452,6 +453,7 @@ If you use `paneldml` in academic research, please cite the software and compani
   title   = {\pkg{paneldml}: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in \proglang{Python}, \proglang{R}, and \proglang{Stata}},
   journal = {Journal of Statistical Software},
   year    = {2026},
+  doi     = {10.5281/zenodo.25454749},
   note    = {Software version 0.1.0, \url{https://github.com/azontoghost/paneldml}}
 }
 ```

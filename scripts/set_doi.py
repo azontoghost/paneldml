@@ -68,13 +68,13 @@ def update_r_citation(path: Path, doi: str) -> None:
 
 def update_r_description(path: Path, doi: str) -> None:
     text = path.read_text(encoding="utf-8")
-    doi_tag = f"<https://doi.org/{doi}>"
+    doi_url = f"https://doi.org/{doi}"
     if "doi.org/" in text:
-        text = re.sub(r"<https://doi\.org/[^>]+>", doi_tag, text)
+        text = re.sub(r"<?https://doi\.org/[^>,\s]+>?", doi_url, text)
     else:
         text = text.replace(
             "URL: https://github.com/azontoghost/paneldml",
-            f"URL: https://github.com/azontoghost/paneldml, {doi_tag}",
+            f"URL: https://github.com/azontoghost/paneldml, {doi_url}",
             1,
         )
     path.write_text(text, encoding="utf-8")

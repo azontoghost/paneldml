@@ -22,6 +22,7 @@ const PANELDML_BIBTEX = `@software{paneldml2026,
   author  = {Sarkodie, Samuel Asumadu},
   year    = {2026},
   version = {0.1.0},
+  doi     = {10.5281/zenodo.25454749},
   url     = {https://github.com/azontoghost/paneldml}
 }`;
 
