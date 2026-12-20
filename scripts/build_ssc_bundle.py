@@ -71,13 +71,19 @@ def build_flat_ssc_pkg(pkg_text: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build_email_draft(zip_name: str, tag: str) -> str:
+def build_email_draft(zip_name: str, src_zip_name: str, tag: str, base_url: str, sums: dict[str, str]) -> str:
+    plugin_links = "\n".join(
+        f"- {p}\n  URL:    {base_url}/{p}\n  SHA256: {sums[p]}"
+        for p in PLUGINS
+    )
     return f"""To: baum@bc.edu
 Subject: SSC submission: paneldml
 
 Dear Prof. Baum,
 
-Please find attached the SSC Archive submission package `{zip_name}` for `paneldml` ({tag}), a Stata 17.0+ package backed by a compiled pure-Rust core (`paneldml-core`) via the Stata Plugin Interface (SPI). Per SSC submission guidelines, `.pkg` and `stata.toc` files are omitted from the archive so SSC can generate the `.pkg` from the RePEc metadata below.
+Please find attached the SSC Archive submission package `{src_zip_name}` for `paneldml` ({tag}), a Stata 17.0+ package backed by a compiled pure-Rust core (`paneldml-core`) via the Stata Plugin Interface (SPI).
+
+Per SSC submission guidelines, `.pkg` and `stata.toc` files are omitted from the archive so SSC can generate the `.pkg` from the RePEc metadata below. Additionally, because Google Mail / Workspace rejects `.zip` attachments containing compiled native libraries (`.plugin` DLL/SO/dylib), `{src_zip_name}` contains only the 9 plain-text `.ado` and `.sthlp` files, and the 4 precompiled Rust SPI plugins are linked directly from our immutable GitHub Release `{tag}` below.
 
 RePEc / SSC Metadata
 --------------------
@@ -103,16 +109,20 @@ Citation
 --------
 Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference (Version {tag}) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749
 
-Archive Contents (13 lowercase files; no .pkg or .toc)
--------------------------------------------------------
+Attached Archive Contents (`{src_zip_name}` — 9 plain-text lowercase files; no .pkg or .toc)
+-----------------------------------------------------------------------------------------------
 - paneldml.ado, paneldml.sthlp
 - paneldml_ensure_plugin.ado
 - paneldml_sens.ado, paneldml_sens.sthlp
 - paneldml_diag.ado, paneldml_diag.sthlp
 - paneldml_cate.ado, paneldml_cate.sthlp
-- paneldml_win64.plugin, paneldml_mac_arm64.plugin, paneldml_mac_x86_64.plugin, paneldml_linux64.plugin
 
-`paneldml.ado` dispatches to architecture-suffixed plugin filenames via `paneldml_ensure_plugin.ado`, so all 4 precompiled plugins can be listed directly in the SSC `.pkg` manifest as standard `f` lines.
+Compiled Stata SPI Plugins (GitHub Release `{tag}`, SHA256-verified)
+----------------------------------------------------------------------
+{plugin_links}
+- Checksums: {base_url}/SHA256SUMS.txt
+
+You may either mirror the 4 `.plugin` binaries from the release URLs above as standard `f` lines in the SSC `.pkg` manifest, or host only the 9 `.ado`/`.sthlp` files (on first run, `paneldml_ensure_plugin.ado` automatically downloads the matching platform `.plugin` into `PLUS/p/`).
 
 Best regards,
 Samuel Asumadu Sarkodie
@@ -155,6 +165,12 @@ def main() -> int:
 
     zip_name = f"paneldml_ssc_{args.tag}.zip"
     zip_path = out_dir / zip_name
+    src_zip_name = f"paneldml_ssc_{args.tag}_src.zip"
+    src_zip_path = out_dir / src_zip_name
+
+    with zipfile.ZipFile(src_zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for fname in STATA_SOURCES:
+            zf.write(stata_dir / fname, arcname=fname)
 
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for fname in STATA_SOURCES:
@@ -162,16 +178,23 @@ def main() -> int:
         for plugin in PLUGINS:
             zf.write(plugins_dir / plugin, arcname=plugin)
 
-    checksum_lines = [f"{sha256_file(zip_path)}  {zip_name}"]
+    checksum_lines = [
+        f"{sha256_file(src_zip_path)}  {src_zip_name}",
+        f"{sha256_file(zip_path)}  {zip_name}",
+    ]
     for plugin in PLUGINS:
         checksum_lines.append(f"{sha256_file(plugins_dir / plugin)}  plugins/{plugin}")
     (out_dir / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
 
     email_path = out_dir / "ssc_email_to_baum.txt"
-    email_path.write_text(build_email_draft(zip_name, args.tag), encoding="utf-8")
+    email_path.write_text(
+        build_email_draft(zip_name, src_zip_name, args.tag, base_url, expected_sums),
+        encoding="utf-8",
+    )
 
-    print(f"Built flat SSC bundle: {zip_path}")
-    print(f"Wrote email draft:     {email_path}")
+    print(f"Built email-safe SSC source zip: {src_zip_path}")
+    print(f"Built full SSC bundle:           {zip_path}")
+    print(f"Wrote email draft:               {email_path}")
     return 0
 
 
