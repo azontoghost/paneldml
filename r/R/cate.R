@@ -123,10 +123,42 @@ coef.paneldml_cate_blp    <- function(object, ...) object$coef
 #' @export
 vcov.paneldml_cate_blp    <- function(object, ...) object$vcov
 #' @export
-confint.paneldml_cate_blp <- function(object, simultaneous = TRUE, ...) {
+confint.paneldml_cate_blp <- function(object, parm, simultaneous = TRUE, ...) {
   lo <- if (simultaneous) object$ci_lower_sim else object$ci_lower_pw
   hi <- if (simultaneous) object$ci_upper_sim else object$ci_upper_pw
   cbind(lower = lo, upper = hi)
+}
+#' @export
+print.paneldml_cate_blp <- function(x, ...) {
+  cat(sprintf("paneldml CATE BLP (%s): joint_het_p = %.4g\n", x$signal_label, x$joint_het_p))
+  print(round(cbind(coef = x$coef, se = x$se), 5))
+  invisible(x)
+}
+#' @export
+summary.paneldml_cate_blp <- function(object, ...) {
+  print(object)
+  invisible(object)
+}
+#' @export
+coef.paneldml_cate_gates <- function(object, ...) object$group_gamma
+#' @export
+vcov.paneldml_cate_gates <- function(object, ...) diag(object$group_se^2, nrow = length(object$group_se))
+#' @export
+confint.paneldml_cate_gates <- function(object, parm, simultaneous = TRUE, ...) {
+  lo <- if (simultaneous) object$ci_lower_sim else object$ci_lower_pw
+  hi <- if (simultaneous) object$ci_upper_sim else object$ci_upper_pw
+  cbind(lower = lo, upper = hi)
+}
+#' @export
+print.paneldml_cate_gates <- function(x, ...) {
+  cat(sprintf("paneldml CATE GATES (G=%d): top-bottom = %.5f (SE = %.5f, p = %.4g)\n",
+              length(x$group_gamma), x$top_minus_bottom, x$top_minus_bottom_se, x$top_minus_bottom_p))
+  invisible(x)
+}
+#' @export
+summary.paneldml_cate_gates <- function(object, ...) {
+  print(object)
+  invisible(object)
 }
 
 #' @export

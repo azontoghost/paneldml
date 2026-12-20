@@ -23,15 +23,15 @@ model <- plpr(
   seed        = 42L
 )
 
-boot  <- bootstrap(model, n_boot = 2000L, weights = "mammen", seed = 42L)
+boot  <- wild_bootstrap(model, n_boot = 2000L, weights = "mammen", seed = 42L)
 blp   <- cate_blp(model, ~ x1 + firm_size, n_boot = 2000L, weights = "mammen", seed = 42L)
 gates <- cate_gates(model, n_groups = 5L, learner = "rust_lasso", n_boot = 2000L, weights = "mammen", seed = 42L)
 
 out <- list(
   theta_hat        = unname(coef(model)[1]),
   se_cluster       = unname(sqrt(diag(vcov(model)))[1]),
-  boot_crit_sim    = boot$sim_crit,
-  boot_ci          = c(boot$ci_sim_low, boot$ci_sim_high),
+  boot_crit_sim    = boot$crit_simultaneous[1],
+  boot_ci          = c(boot$sim_lower[1], boot$sim_upper[1]),
   blp_coef         = unname(as.numeric(blp$coef)),
   blp_se           = unname(as.numeric(blp$se)),
   blp_joint_het_p  = blp$joint_het_p,

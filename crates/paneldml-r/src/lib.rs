@@ -1,7 +1,6 @@
 // crates/paneldml-r/src/lib.rs
 mod cate;
 
-use crate::cate::*;
 use extendr_api::prelude::*;
 use faer::mat::from_raw_parts;
 use faer::{Mat, MatRef};
@@ -88,17 +87,15 @@ impl NuisanceLearner for RLearnerBridge {
     }
 }
 
-/// Allows mixing a native Rust learner for one nuisance equation with an mlr3 R callback
-/// for the other without spawning R calls on Rayon worker threads.
-enum HybridRLearner {
-    Native(ElasticNetLearner),
+/// Native Rust nuisance learner wrapper supporting both ElasticNet and GBDT in parallel.
+enum NativeRLearner {
+    ElasticNet(ElasticNetLearner),
     Gbdt(GbdtLearner),
-    Host(RLearnerBridge),
 }
 
-impl NuisanceLearner for HybridRLearner {
+impl NuisanceLearner for NativeRLearner {
     fn is_thread_safe(&self) -> bool {
-        matches!(self, HybridRLearner::Native(_) | HybridRLearner::Gbdt(_))
+        true
     }
 
     fn fit_predict(
@@ -109,8 +106,33 @@ impl NuisanceLearner for HybridRLearner {
         out_pred: &mut [f64],
     ) -> std::result::Result<(), CoreError> {
         match self {
-            HybridRLearner::Native(l) => l.fit_predict(x_train, y_train, x_test, out_pred),
-            HybridRLearner::Gbdt(g) => g.fit_predict(x_train, y_train, x_test, out_pred),
+            NativeRLearner::ElasticNet(l) => l.fit_predict(x_train, y_train, x_test, out_pred),
+            NativeRLearner::Gbdt(g) => g.fit_predict(x_train, y_train, x_test, out_pred),
+        }
+    }
+}
+
+/// Allows mixing a native Rust learner for one nuisance equation with an mlr3 R callback
+/// for the other without spawning R calls on Rayon worker threads.
+enum HybridRLearner {
+    Rust(NativeRLearner),
+    Host(RLearnerBridge),
+}
+
+impl NuisanceLearner for HybridRLearner {
+    fn is_thread_safe(&self) -> bool {
+        matches!(self, HybridRLearner::Rust(_))
+    }
+
+    fn fit_predict(
+        &self,
+        x_train: MatRef<'_, f64>,
+        y_train: &[f64],
+        x_test: MatRef<'_, f64>,
+        out_pred: &mut [f64],
+    ) -> std::result::Result<(), CoreError> {
+        match self {
+            HybridRLearner::Rust(l) => l.fit_predict(x_train, y_train, x_test, out_pred),
             HybridRLearner::Host(b) => b.fit_predict(x_train, y_train, x_test, out_pred),
         }
     }
@@ -1095,9 +1117,11 @@ fn resolve_hybrid_learner(cb: Nullable<Function>, spec: &str, seed: u64) -> Resu
                     ..Default::default()
                 })
                 .map_err(|e| Error::Other(e.to_string()))?;
-                Ok(HybridRLearner::Gbdt(g))
+                Ok(HybridRLearner::Rust(NativeRLearner::Gbdt(g)))
             } else {
-                Ok(HybridRLearner::Native(build_rust_learner_r(spec, seed)?))
+                Ok(HybridRLearner::Rust(NativeRLearner::ElasticNet(
+                    build_rust_learner_r(spec, seed)?,
+                )))
             }
         }
         Nullable::NotNull(func) => Ok(HybridRLearner::Host(RLearnerBridge {
@@ -1580,6 +1604,5 @@ extendr_module! {
     fn ovb_sensitivity_benchmark_r;
     fn ovb_sensitivity_contour_r;
     fn panel_diagnostics_r;
-    fn estimate_moderator_blp_r;
-    fn estimate_gates_r;
+    use cate;
 }

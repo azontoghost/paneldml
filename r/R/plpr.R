@@ -31,7 +31,9 @@ plpr <- function(
   mf_vars <- unique(c(parsed$y_var, parsed$d_var, all.vars(x_fml), id, all.vars(parsed$fe_fml), cluster))
   mf_vars <- mf_vars[mf_vars %in% names(df)]
 
-  df_clean <- df[stats::complete.cases(df[, mf_vars, drop = FALSE]), , drop = FALSE]
+  complete_mask <- stats::complete.cases(df[, mf_vars, drop = FALSE])
+  source_rows <- which(complete_mask)
+  df_clean <- df[source_rows, , drop = FALSE]
   y_vec    <- as.double(df_clean[[parsed$y_var]])
   d_vec    <- as.double(df_clean[[parsed$d_var]])
   x_mat    <- stats::model.matrix(x_fml, data = df_clean)
@@ -69,7 +71,10 @@ plpr <- function(
       rmse_y = raw$rmse_y, rmse_d = raw$rmse_d, n_obs = length(y_vec),
       treatment = parsed$d_var, outcome = parsed$y_var,
       fe_strategy = fe_strategy, resampling = resampling, vce = vce,
-      n_reps = as.integer(n_reps), raw = raw, call = match.call()
+      n_reps = as.integer(n_reps), raw = raw, call = match.call(),
+      data = df, source_rows = source_rows, source_indices = source_rows,
+      formula = formula, x_terms = parsed$x_terms, x_cols = parsed$x_terms,
+      unit_id = unit_codes, time_id = time_codes, clusters = cluster_list
     ),
     class = "paneldml_plpr"
   )
@@ -117,4 +122,15 @@ confint.paneldml_plpr <- function(object, parm, level = 0.95, ...) {
   z <- stats::qnorm(1 - (1 - level) / 2)
   matrix(c(object$theta - z * object$se, object$theta + z * object$se), nrow = 1L,
          dimnames = list(object$treatment, sprintf("%.1f %%", 100 * c((1 - level)/2, 1 - (1 - level)/2))))
+}
+#' @export
+print.paneldml_plpr <- function(x, ...) {
+  cat(sprintf("paneldml PLPR (%s, %s, VCE=%s): theta[%s] = %.5f (SE = %.5f, n = %d)\n",
+              x$fe_strategy, x$resampling, x$vce, x$treatment, x$theta, x$se, x$n_obs))
+  invisible(x)
+}
+#' @export
+summary.paneldml_plpr <- function(object, ...) {
+  print(object)
+  invisible(object)
 }

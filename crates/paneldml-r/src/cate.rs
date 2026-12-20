@@ -215,3 +215,9 @@ fn gates_result_to_r_list(res: GatesResult) -> List {
         group_assignments = group_assign_i32
     )
 }
+
+extendr_module! {
+    mod cate;
+    fn estimate_moderator_blp_r;
+    fn estimate_gates_r;
+}
