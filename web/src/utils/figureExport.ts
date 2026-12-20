@@ -12,7 +12,7 @@ const SCALE_300_DPI = TARGET_DPI / CSS_PX_PER_INCH; // 3.125x exact 300 DPI scal
 const PIXELS_PER_METER_300_DPI = Math.round(TARGET_DPI / 0.0254); // 11811 px/m
 
 const CITATION_WATERMARK =
-  'Source: Sarkodie (2026), paneldml · Panel-Native Double Machine Learning · @article{sarkodie2026paneldml}';
+  'Source: Sarkodie, S. A. (2026). paneldml (v0.1.0). Zenodo. https://doi.org/10.5281/zenodo.25454749';
 
 // Standard IEEE 802.3 CRC-32 table for valid PNG pHYs chunk injection
 const CRC_TABLE = (() => {

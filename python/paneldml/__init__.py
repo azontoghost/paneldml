@@ -12,6 +12,11 @@ from paneldml import _paneldml_rs as _rs
 
 __version__ = "0.1.0"
 __doi__ = "10.5281/zenodo.25454749"
+__citation__ = (
+    "Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning "
+    "with High-Dimensional Fixed Effects and Multi-Way Inference (Version v0.1.0) "
+    "[Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749"
+)
 
 __all__ = [
     "ElasticNetSpec",

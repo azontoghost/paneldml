@@ -445,16 +445,19 @@ make all          # Full tri-language replication including Stata ddml & reghdfe
 
 ## Citation
 
-If you use `paneldml` in academic research, please cite the software and companion paper:
+If you use `paneldml` in academic research, please cite the software:
+
+> Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference (Version v0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749
 
 ```bibtex
-@article{Sarkodie2026paneldml,
-  author  = {Sarkodie, Samuel Asumadu},
-  title   = {\pkg{paneldml}: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in \proglang{Python}, \proglang{R}, and \proglang{Stata}},
-  journal = {Journal of Statistical Software},
-  year    = {2026},
-  doi     = {10.5281/zenodo.25454749},
-  note    = {Software version 0.1.0, \url{https://github.com/azontoghost/paneldml}}
+@software{Sarkodie2026paneldml,
+  author    = {Sarkodie, Samuel Asumadu},
+  title     = {paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference},
+  version   = {v0.1.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25454749},
+  url       = {https://doi.org/10.5281/zenodo.25454749}
 }
 ```
 

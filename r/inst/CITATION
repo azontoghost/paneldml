@@ -7,8 +7,10 @@ bibentry(
     email   = "asumadusarkodiesamuel@yahoo.com",
     comment = c(ORCID = "0000-0001-5035-5983")
   ),
-  year    = "2026",
-  note    = "R package version 0.1.0",
-  doi     = "10.5281/zenodo.25454749",
-  url     = "https://github.com/azontoghost/paneldml"
+  year         = "2026",
+  organization = "Zenodo",
+  note         = "Version v0.1.0 [Computer software]",
+  doi          = "10.5281/zenodo.25454749",
+  url          = "https://doi.org/10.5281/zenodo.25454749",
+  textVersion  = "Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference (Version v0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749"
 )

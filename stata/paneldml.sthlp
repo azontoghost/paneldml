@@ -108,3 +108,7 @@ ORCID: {browse "https://orcid.org/0000-0001-5035-5983":0000-0001-5035-5983}{brea
 DOI: {browse "https://doi.org/10.5281/zenodo.25454749":10.5281/zenodo.25454749}{break}
 Repository: {browse "https://github.com/azontoghost/paneldml":https://github.com/azontoghost/paneldml}
 {p_end}
+
+{pstd}
+Citation: Sarkodie, S. A. (2026). {it:paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference} (Version v0.1.0) [Computer software]. Zenodo. {browse "https://doi.org/10.5281/zenodo.25454749":https://doi.org/10.5281/zenodo.25454749}
+{p_end}

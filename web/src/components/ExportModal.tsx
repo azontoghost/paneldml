@@ -17,13 +17,14 @@ import { CARGO_PYTHON_MANIFESTS, CRAN_R_MANIFESTS } from '../data/packagingManif
 import { WRAPPER_ARTIFACT_FILES } from '../data/wrappersAndStata';
 import { buildZipBlob } from '../utils/zipBuilder';
 
-const PANELDML_BIBTEX = `@software{paneldml2026,
-  title   = {paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference in Python, R, and Stata},
-  author  = {Sarkodie, Samuel Asumadu},
-  year    = {2026},
-  version = {0.1.0},
-  doi     = {10.5281/zenodo.25454749},
-  url     = {https://github.com/azontoghost/paneldml}
+const PANELDML_BIBTEX = `@software{Sarkodie2026paneldml,
+  author    = {Sarkodie, Samuel Asumadu},
+  title     = {paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference},
+  version   = {v0.1.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25454749},
+  url       = {https://doi.org/10.5281/zenodo.25454749}
 }`;
 
 interface ExportModalProps {
