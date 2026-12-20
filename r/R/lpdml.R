@@ -236,7 +236,7 @@ vcov.paneldml_lpdml <- function(object, ...) {
 }
 
 #' @export
-confint.paneldml_lpdml <- function(object, parm, type = c("simultaneous", "pointwise"), ...) {
+confint.paneldml_lpdml <- function(object, parm, level = 0.95, type = c("simultaneous", "pointwise"), ...) {
   type <- match.arg(type)
   df <- object$horizons
   mat <- if (type == "simultaneous") {

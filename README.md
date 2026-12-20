@@ -1,6 +1,9 @@
 # paneldml
 
 [![CI & Equivalence](https://github.com/azontoghost/paneldml/actions/workflows/ci-release.yml/badge.svg)](https://github.com/azontoghost/paneldml/actions/workflows/ci-release.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/azontoghost/paneldml)](https://github.com/azontoghost/paneldml/releases/latest)
+[![Web Workbench](https://img.shields.io/badge/Web%20Workbench-Live%20WASM-1f4e79)](https://azontoghost.github.io/paneldml/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/azontoghost/paneldml/blob/main/examples/paneldml_quickstart.ipynb)
 [![PyPI version](https://img.shields.io/pypi/v/paneldml.svg)](https://pypi.org/project/paneldml/)
 [![CRAN status](https://www.r-pkg.org/badges/version/paneldml)](https://CRAN.R-project.org/package=paneldml)
 [![Stata](https://img.shields.io/badge/Stata-17%2B%20SPI%20Plugin-1a5276.svg)](#stata)
@@ -8,6 +11,8 @@
 [![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
 **Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects, Interactive Factors, and Multi-Way Inference in Python, R, and Stata.**
+
+> **Try in Browser or Colab:** Launch the zero-install [Interactive Web Workbench](https://azontoghost.github.io/paneldml/) (compiled to WebAssembly) or run the [Google Colab Quickstart](https://colab.research.google.com/github/azontoghost/paneldml/blob/main/examples/paneldml_quickstart.ipynb).
 
 `paneldml` is a unified causal econometrics suite powered by a single pure-Rust core (`paneldml-core`). Rather than bolting panel data onto cross-sectional DML pipelines, `paneldml` embeds panel structure directly into every stage of estimation—eliminating cross-fold fixed-effect leakage, nonlinear demeaning distortion, and serial or cross-sectional under-coverage while delivering bit-identical results across Python, R, and Stata (within $10^{-10}$) for any shared integer seed.
 

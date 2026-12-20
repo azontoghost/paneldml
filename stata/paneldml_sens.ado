@@ -6,6 +6,7 @@ program define paneldml_sens, rclass
 
     syntax [, R2Y(real 0.05) R2D(real 0.05) NUll(real 0) CONtour]
 
+    paneldml_ensure_plugin
     plugin call paneldml_plugin, "sensitivity" "`r2y'" "`r2d'" "`null'"
 
     return scalar rv       = scalar(paneldml_rv)

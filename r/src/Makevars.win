@@ -23,6 +23,8 @@ $(STATLIB):
 	fi; \
 	export CARGO_HOME="$(CARGOTMP)"; \
 	export PATH="$(PATH):$(USERPROFILE)/.cargo/bin"; \
+	rustc --version; \
+	cargo --version; \
 	cargo build --target=$(TARGET) --lib --release --offline \
 		--manifest-path=./rust/Cargo.toml \
 		--target-dir=$(TARGET_DIR)

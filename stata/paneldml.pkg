@@ -29,6 +29,10 @@ d URL: https://github.com/azontoghost/paneldml
 d
 f paneldml.ado
 f paneldml.sthlp
+f paneldml_ensure_plugin.ado
 f paneldml_sens.ado
+f paneldml_sens.sthlp
 f paneldml_diag.ado
+f paneldml_diag.sthlp
 f paneldml_cate.ado
+f paneldml_cate.sthlp

@@ -3,6 +3,7 @@ program define paneldml_diag, rclass
     version 17.0
     if "`e(cmd)'" != "paneldml" error 301
 
+    paneldml_ensure_plugin
     plugin call paneldml_plugin, "diagnostics"
 
     return scalar cd_eps  = scalar(paneldml_cd_eps)

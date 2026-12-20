@@ -13,6 +13,8 @@ program define paneldml_cate, rclass
         exit 198
     }
 
+    paneldml_ensure_plugin
+
     if "`subcmd'" == "blp" {
         syntax varlist(numeric min=1 max=1)
         tempvar y_dum d_dum u_dum t_dum
@@ -24,6 +26,10 @@ program define paneldml_cate, rclass
         return scalar het_p = scalar(paneldml_blp_het_p)
         capture confirm matrix paneldml_blp
         if _rc == 0 return matrix blp = paneldml_blp
+        di as text _n "PanelDML CATE Moderator BLP (`varlist')"
+        di as text "{hline 48}"
+        di as text "  Joint Heterogeneity p-val : " as result %9.4f return(het_p)
+        di as text "{hline 48}"
     }
     else if "`subcmd'" == "gates" {
         syntax varlist(numeric min=1 max=1) [, Ngroups(integer 4) GENgroup(name)]
@@ -41,6 +47,11 @@ program define paneldml_cate, rclass
         }
         return scalar tb_diff = scalar(paneldml_gates_tb)
         return scalar het_p   = scalar(paneldml_gates_het_p)
+        di as text _n "PanelDML Sorted GATES (`ngroups' groups, proxy `varlist')"
+        di as text "{hline 52}"
+        di as text "  Top-minus-Bottom (G`ngroups'-G1) : " as result %9.4f return(tb_diff)
+        di as text "  Joint Heterogeneity p-val  : " as result %9.4f return(het_p)
+        di as text "{hline 52}"
     }
     else if "`subcmd'" == "policy_tree" {
         syntax varlist(numeric min=1 max=1) [, Depth(integer 2) Cost(real 0) GENaction(name)]
@@ -60,5 +71,11 @@ program define paneldml_cate, rclass
         return scalar se    = scalar(paneldml_policy_se)
         return scalar gain  = scalar(paneldml_policy_gain)
         return scalar share = scalar(paneldml_policy_share)
+        di as text _n "PanelDML Auditable Policy Tree (depth `depth', cost `cost')"
+        di as text "{hline 52}"
+        di as text "  Policy Value V(pi)        : " as result %9.4f return(value) as text " (SE = " as result %7.4f return(se) as text ")"
+        di as text "  Gain over Always-Treat    : " as result %9.4f return(gain)
+        di as text "  Treated Share             : " as result %9.4f return(share)
+        di as text "{hline 52}"
     }
 end

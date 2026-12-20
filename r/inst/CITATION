@@ -1,0 +1,13 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference",
+  author  = person(
+    given   = "Samuel Asumadu",
+    family  = "Sarkodie",
+    email   = "asumadusarkodiesamuel@yahoo.com",
+    comment = c(ORCID = "0000-0001-5035-5983")
+  ),
+  year    = "2026",
+  note    = "R package version 0.1.0",
+  url     = "https://github.com/azontoghost/paneldml"
+)

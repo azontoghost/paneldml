@@ -100,7 +100,7 @@ wild_bootstrap <- function(
 }
 
 #' @export
-confint.paneldml_bootstrap <- function(object, parm, type = c("simultaneous", "pointwise"), ...) {
+confint.paneldml_bootstrap <- function(object, parm, level = 0.95, type = c("simultaneous", "pointwise"), ...) {
   type <- match.arg(type)
   tbl <- object$table
   mat <- if (type == "simultaneous") {

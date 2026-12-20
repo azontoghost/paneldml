@@ -182,25 +182,3 @@ program define paneldml, eclass
     ereturn local timevar    "`timevar'"
     ereturn display, level(`level')
 end
-
-program define paneldml_ensure_plugin
-    capture program list paneldml_plugin
-    if _rc == 0 exit
-    local os = lower("`c(os)'")
-    local mach = lower("`c(machine_type)'")
-    local arch "linux64"
-    if "`os'" == "windows" local arch "win64"
-    else if "`os'" == "macosx" local arch = cond(strpos("`mach'", "arm") > 0 | strpos("`mach'", "apple") > 0, "mac_arm64", "mac_x86_64")
-    local pname "paneldml_`arch'.plugin"
-    capture program define paneldml_plugin, plugin using("`pname'")
-    if _rc == 0 exit
-    local pdir "`c(sysdir_plus)'p"
-    capture mkdir "`pdir'"
-    local dest "`pdir'/`pname'"
-    capture confirm file "`dest'"
-    if _rc != 0 {
-        di as text "Downloading prebuilt Rust plugin `pname' from GitHub Releases..."
-        copy "https://github.com/azontoghost/paneldml/releases/latest/download/`pname'" "`dest'", replace
-    }
-    program define paneldml_plugin, plugin using("`dest'")
-end
