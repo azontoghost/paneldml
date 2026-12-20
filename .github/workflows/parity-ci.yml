@@ -26,7 +26,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Python build and test dependencies
-        run: pip install maturin pytest numpy pandas scipy scikit-learn statsmodels
+        run: pip install maturin pytest numpy pandas scipy scikit-learn statsmodels matplotlib
       - name: Build Python extension wheel (maturin)
         working-directory: python
         run: |

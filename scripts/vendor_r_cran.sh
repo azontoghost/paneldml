@@ -54,6 +54,8 @@ for path_str in sys.argv[2:]:
         text = re.sub(rf'^{re.escape(k)}\.workspace\s*=\s*true\b', f'{k} = {val}', text, flags=re.M)
     for k, v in ws_deps.items():
         text = re.sub(rf'^({re.escape(k)}\s*=\s*)\{{\s*workspace\s*=\s*true\s*\}}', rf'\g<1>{fmt_dep(v)}', text, flags=re.M)
+    if path_str.endswith("/rust/Cargo.toml") and "[workspace]" not in text:
+        text = text.rstrip() + "\n\n[workspace]\n"
     p.write_text(text, encoding="utf-8")
 PY
 
