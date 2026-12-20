@@ -21,24 +21,14 @@ d KW: wild cluster bootstrap
 d KW: heterogeneous treatment effects
 d
 d Requires: Stata version 17
-d Distribution-Date: 20261209
+d Distribution-Date: 20261220
 d
-d Author: SA Sarkodie, El99Link Research & Technologies
+d Author: Samuel Asumadu Sarkodie, Independent Researcher
 d Support: email asumadusarkodiesamuel@yahoo.com
 d URL: https://github.com/azontoghost/paneldml
 d
 f paneldml.ado
 f paneldml.sthlp
 f paneldml_sens.ado
-f paneldml_sens.sthlp
 f paneldml_diag.ado
-f paneldml_diag.sthlp
 f paneldml_cate.ado
-f paneldml_cate.sthlp
-g WIN64 paneldml_win64.plugin
-g WIN64A paneldml_win64.plugin
-g MACARM64 paneldml_mac_arm64.plugin
-g OSX.ARM64 paneldml_mac_arm64.plugin
-g MACINTEL64 paneldml_mac_x86_64.plugin
-g OSX.X8664 paneldml_mac_x86_64.plugin
-g LINUX64 paneldml_linux64.plugin

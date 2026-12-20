@@ -212,7 +212,19 @@ jobs:
           pattern: stata-plugin-*
           path: stata
           merge-multiple: true
-      - run: cd stata && zip -r ../paneldml_stata_bundle.zip *.ado *.sthlp *.pkg stata.toc *.plugin
+      - name: Append platform plugin lines to bundled paneldml.pkg and zip
+        run: |
+          cd stata
+          cat <<'EOF' >> paneldml.pkg
+          g WIN64 paneldml_win64.plugin
+          g WIN64A paneldml_win64.plugin
+          g MACARM64 paneldml_mac_arm64.plugin
+          g OSX.ARM64 paneldml_mac_arm64.plugin
+          g MACINTEL64 paneldml_mac_x86_64.plugin
+          g OSX.X8664 paneldml_mac_x86_64.plugin
+          g LINUX64 paneldml_linux64.plugin
+          EOF
+          zip -r ../paneldml_stata_bundle.zip *.ado *.sthlp *.pkg stata.toc *.plugin
       - uses: actions/upload-artifact@v4
         with:
           name: stata-bundle
@@ -276,6 +288,11 @@ jobs:
         with:
           name: stata-bundle
           path: release/assets
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stata-plugin-*
+          path: release/assets
+          merge-multiple: true
       - name: Publish Python wheels & sdist to PyPI via OIDC
         continue-on-error: true
         uses: pypa/gh-action-pypi-publish@release/v1

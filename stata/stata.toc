@@ -1,33 +1,5 @@
-# stata/stata.toc
 v 3
 d 'PANELDML': Panel-Native Double/Debiased Machine Learning (Rust Core)
-d SA Sarkodie, El99Link Research & Technologies
+d Samuel Asumadu Sarkodie, Independent Researcher
 d https://github.com/azontoghost/paneldml
 p paneldml Panel-native Double Machine Learning with HDFE, IFE, multi-way clustering, and wild bootstrap
-
-# ---------------------------------------------------------------------------
-# 1. One-Line GitHub Installation in Stata
-# ---------------------------------------------------------------------------
-net install paneldml, from("https://raw.githubusercontent.com/azontoghost/paneldml/main/stata") replace
-help paneldml
-
-# ---------------------------------------------------------------------------
-# 2. SSC Submission Notes (baum@bc.edu)
-# ---------------------------------------------------------------------------
-# SSC builds a flat manifest (standard 'f' lines instead of 'g' platform lines).
-# Because paneldml.ado dispatches via architecture-suffixed filenames
-# (paneldml_win64.plugin, paneldml_mac_arm64.plugin, paneldml_mac_x86_64.plugin,
-# paneldml_linux64.plugin), SSC can list all 4 plugins as 'f' lines with zero
-# edits to paneldml.ado.
-
-# ---------------------------------------------------------------------------
-# 3. Local Pre-Release Verification Script
-# ---------------------------------------------------------------------------
-net describe paneldml, from("`c(pwd)'/stata")
-net install  paneldml, from("`c(pwd)'/stata") replace
-foreach f in paneldml paneldml_sens paneldml_diag paneldml_cate {
-    translate "stata/`f'.sthlp" "stata/`f'_check.txt", translator(smcl2txt) replace
-}
-which paneldml
-paneldml_ensure_plugin
-ado uninstall paneldml
