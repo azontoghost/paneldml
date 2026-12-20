@@ -14,7 +14,8 @@ rm -rf "${R_RUST_DIR}/paneldml-core" "${R_RUST_DIR}/vendor" "${R_RUST_DIR}/vendo
 mkdir -p "${R_RUST_DIR}/paneldml-core" "${R_DIR}/inst"
 cp -R "${ROOT_DIR}/crates/paneldml-core/Cargo.toml" "${ROOT_DIR}/crates/paneldml-core/src" "${R_RUST_DIR}/paneldml-core/"
 
-echo "[2/6] Syncing paneldml-r Rust sources..."
+echo "[2/6] Syncing paneldml-r Rust sources and Cargo.toml..."
+cp "${ROOT_DIR}/crates/paneldml-r/Cargo.toml" "${R_RUST_DIR}/Cargo.toml"
 cp -R "${ROOT_DIR}/crates/paneldml-r/src" "${R_RUST_DIR}/"
 
 echo "[3/6] Rewriting workspace & path dependencies for standalone CRAN build..."
@@ -71,7 +72,8 @@ lines = ["Authors of vendored Rust crates in src/rust/vendor.tar.xz:\n"]
 for p in sorted(m["packages"], key=lambda x: x["name"]):
     authors = ", ".join(p.get("authors") or ["(see crate repository)"])
     lic = p.get("license") or "see crate LICENSE"
-    lines.append(f"  - {p[\"name\"]} {p[\"version\"]} ({lic}): {authors}")
+    pname, pver = p["name"], p["version"]
+    lines.append(f"  - {pname} {pver} ({lic}): {authors}")
 open(sys.argv[1], "w").write("\n".join(lines) + "\n")
 ' "${R_DIR}/inst/AUTHORS"
 

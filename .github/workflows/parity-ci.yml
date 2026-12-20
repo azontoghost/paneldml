@@ -35,4 +35,4 @@ jobs:
       - name: Run Python test suite
         run: pytest -v python/tests/test_paneldml.py
       - name: Run JSS replication smoke benchmark
-        run: PYTHONPATH=python python benchmarks/reproduce_jss_all.py --quick
+        run: python benchmarks/reproduce_jss_all.py --quick

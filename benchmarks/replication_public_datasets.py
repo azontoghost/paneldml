@@ -28,11 +28,14 @@ import statsmodels.api as sm
 
 ROOT = Path(__file__).resolve().parents[1]
 PY_DIR = ROOT / "python"
-if str(PY_DIR) not in sys.path:
-    sys.path.insert(0, str(PY_DIR))
-
-import paneldml as pdml  # noqa: E402
-from paneldml.cate import CATEPanel  # noqa: E402
+try:
+    import paneldml as pdml  # noqa: E402
+    from paneldml.cate import CATEPanel  # noqa: E402
+except ImportError:
+    if str(PY_DIR) not in sys.path:
+        sys.path.insert(0, str(PY_DIR))
+    import paneldml as pdml  # noqa: E402
+    from paneldml.cate import CATEPanel  # noqa: E402
 
 RESULTS_DIR = ROOT / "benchmarks" / "results"
 CACHE_DIR = ROOT / "benchmarks" / "cache"

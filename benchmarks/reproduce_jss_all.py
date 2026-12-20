@@ -18,8 +18,13 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 PY_DIR = ROOT / "python"
-if str(PY_DIR) not in sys.path:
-    sys.path.insert(0, str(PY_DIR))
+try:
+    import paneldml as _paneldml_probe  # noqa: F401
+    USE_LOCAL_PY_DIR = False
+except ImportError:
+    USE_LOCAL_PY_DIR = True
+    if str(PY_DIR) not in sys.path:
+        sys.path.insert(0, str(PY_DIR))
 
 
 def run_minimal_listing() -> None:
@@ -88,7 +93,8 @@ def main() -> None:
         return
 
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(PY_DIR)
+    if USE_LOCAL_PY_DIR:
+        env["PYTHONPATH"] = str(PY_DIR)
     if args.quick:
         env["PANELDML_MC_STATIC"] = "10"
         env["PANELDML_MC_LPDML"] = "10"
