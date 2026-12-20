@@ -4,6 +4,7 @@ use crate::{
     parse_wild_weight_r, rmatrix_as_matref,
 };
 use extendr_api::prelude::*;
+use extendr_api::Result;
 use faer::MatRef;
 use paneldml_core::estimators::cate::{
     estimate_gates_parallel, estimate_gates_sequential, estimate_moderator_blp, CateGatesConfig,

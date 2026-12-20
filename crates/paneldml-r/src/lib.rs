@@ -2,6 +2,7 @@
 mod cate;
 
 use extendr_api::prelude::*;
+use extendr_api::Result;
 use faer::mat::from_raw_parts;
 use faer::{Mat, MatRef};
 use paneldml_core::data::PanelView;
