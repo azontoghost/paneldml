@@ -8,3 +8,4 @@
 ^src/.*\.dll$
 ^README\.Rmd$
 ^LICENSE\.md$
+^cran-comments\.md$

@@ -31,7 +31,7 @@ bytemuck = "1.18"
 # Host FFI bridges
 pyo3 = "0.23"
 numpy = "0.23"
-extendr-api = "0.7"
+extendr-api = "0.8"
 cc = "1.1"
 
 [profile.release]
