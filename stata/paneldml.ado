@@ -1,4 +1,4 @@
-*! version 0.2.0  19dec2026  Panel-Native Double Machine Learning (Rust SPI Core)
+*! version 0.1.0  20dec2026  Panel-Native Double Machine Learning (Rust SPI Core)
 program define paneldml, eclass
     version 17.0
     if replay() {
@@ -16,6 +16,7 @@ program define paneldml, eclass
 
     gettoken depvar   0 : 0, parse(" (,")
     gettoken treatvar 0 : 0, parse(" (,")
+    confirm numeric variable `depvar' `treatvar'
     gettoken ctrl_block 0 : 0, match(paren)
     if "`paren'" != "(" {
         di as error "Control variables must be enclosed in parentheses."
@@ -54,6 +55,7 @@ program define paneldml, eclass
         di as error "Specify either id(unitvar timevar) or absorb(unitvar timevar)."
         exit 198
     }
+    confirm variable `unitvar' `timevar'
 
     if "`subcmd'" == "plpiv" & "`instruments'" == "" {
         di as error "paneldml plpiv requires excluded instruments in a second parenthesized block."

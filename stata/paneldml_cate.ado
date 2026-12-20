@@ -1,4 +1,4 @@
-*! version 0.2.0  19dec2026  CATE_Panel: Moderator BLP, GATES, and PolicyTree
+*! version 0.1.0  20dec2026  CATE_Panel: Moderator BLP, GATES, and PolicyTree
 program define paneldml_cate, rclass
     version 17.0
     if "`e(cmd)'" != "paneldml" {
@@ -22,7 +22,7 @@ program define paneldml_cate, rclass
         quietly gen double `d_dum' = 0
         quietly gen double `u_dum' = 0
         quietly gen double `t_dum' = 0
-        plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist', "cate_blp" "5"
+        plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' if e(sample), "cate_blp" "5"
         return scalar het_p = scalar(paneldml_blp_het_p)
         capture confirm matrix paneldml_blp
         if _rc == 0 return matrix blp = paneldml_blp
@@ -39,11 +39,11 @@ program define paneldml_cate, rclass
         quietly gen double `u_dum' = 0
         quietly gen double `t_dum' = 0
         if "`gengroup'" != "" {
-            quietly gen double `gengroup' = .
-            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' `gengroup', "cate_gates" "`ngroups'" "5" "6"
+            quietly gen double `gengroup' = . if e(sample)
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' `gengroup' if e(sample), "cate_gates" "`ngroups'" "5" "6"
         }
         else {
-            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist', "cate_gates" "`ngroups'" "5" "0"
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' if e(sample), "cate_gates" "`ngroups'" "5" "0"
         }
         return scalar tb_diff = scalar(paneldml_gates_tb)
         return scalar het_p   = scalar(paneldml_gates_het_p)
@@ -61,11 +61,11 @@ program define paneldml_cate, rclass
         quietly gen double `u_dum' = 0
         quietly gen double `t_dum' = 0
         if "`genaction'" != "" {
-            quietly gen double `genaction' = .
-            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' `genaction', "policy_tree" "`depth'" "`cost'" "5" "6"
+            quietly gen double `genaction' = . if e(sample)
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' `genaction' if e(sample), "policy_tree" "`depth'" "`cost'" "5" "6"
         }
         else {
-            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist', "policy_tree" "`depth'" "`cost'" "5" "0"
+            plugin call paneldml_plugin `y_dum' `d_dum' `u_dum' `t_dum' `varlist' if e(sample), "policy_tree" "`depth'" "`cost'" "5" "0"
         }
         return scalar value = scalar(paneldml_policy_val)
         return scalar se    = scalar(paneldml_policy_se)

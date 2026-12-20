@@ -25,7 +25,6 @@ STATA_SOURCES = (
     "paneldml_sens.sthlp",
     "paneldml_diag.sthlp",
     "paneldml_cate.sthlp",
-    "stata.toc",
 )
 
 
@@ -78,31 +77,42 @@ Subject: SSC submission: paneldml
 
 Dear Prof. Baum,
 
-Please find attached the SSC Archive submission package `{zip_name}` for `paneldml` ({tag}), a Stata 17+ package backed by a compiled pure-Rust core (`paneldml-core`) via the Stata Plugin Interface (SPI).
+Please find attached the SSC Archive submission package `{zip_name}` for `paneldml` ({tag}), a Stata 17.0+ package backed by a compiled pure-Rust core (`paneldml-core`) via the Stata Plugin Interface (SPI). Per SSC submission guidelines, `.pkg` and `stata.toc` files are omitted from the archive so SSC can generate the `.pkg` from the RePEc metadata below.
 
-Package details
----------------
-Name:          paneldml
-Version:       {tag}
-Requires:      Stata version 17
-Author:        Samuel Asumadu Sarkodie, Independent Researcher
-Email:         asumadusarkodiesamuel@yahoo.com
-ORCID:         https://orcid.org/0000-0001-5035-5983
-Repository:    https://github.com/azontoghost/paneldml
-DOI:           https://doi.org/10.5281/zenodo.25454749
+RePEc / SSC Metadata
+--------------------
+Package-Name:          paneldml
+Short-Title:           Panel-Native Double/Debiased Machine Learning
+Version:               {tag}
+Requires:              Stata 17.0
+External-Dependencies: None (self-contained; no external SSC packages required)
+Author-Name:           Samuel Asumadu Sarkodie
+Author-Affiliation:    Independent Researcher
+Author-Email:          asumadusarkodiesamuel@yahoo.com
+Author-ORCID:          https://orcid.org/0000-0001-5035-5983
+Repository:            https://github.com/azontoghost/paneldml
+DOI:                   https://doi.org/10.5281/zenodo.25454749
 
-Citation:
-Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference (Version {tag}) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749
-
-Abstract / Description
-----------------------
-paneldml implements Panel-Native Double/Debiased Machine Learning (DML) backed by a multi-threaded compiled Rust core (`paneldml-core`). It supports Partially Linear Panel Regression (`PLPR`), Panel IV (`PLPIV`), Interactive Panel Models (`IRM`), Dynamic Local Projection DML (`LPDML`), Dynamic Panel Forward Orthogonal Deviations (`ABDML`), Staggered DiD (`StaggeredDiD`), Poisson/Gravity DML (`PPML_DML`), Attrition-Robust IPCW (`IPCW_Panel`), and CATE heterogeneity analysis (`BLP` / `GATES` / `CLAN`) with fold-isolated HDFE absorption, Correlated Random Effects (`CRE`), Bai (2009) Interactive Fixed Effects (`IFE`), leakage-free two-way panel cross-fitting, multi-way Cameron-Gelbach-Miller clustering, Driscoll-Kraay / Panel Newey-West HAC variance estimators, and multi-way wild cluster multiplier bootstraps.
+Abstract
+--------
+paneldml implements Panel-Native Double/Debiased Machine Learning (DML) backed by a multi-threaded compiled Rust core (paneldml-core). It supports Partially Linear Panel Regression (PLPR), Panel IV (PLPIV), Interactive Panel Models (IRM), Dynamic Local Projection DML (LPDML), Dynamic Panel Forward Orthogonal Deviations (ABDML), Staggered DiD (StaggeredDiD), Poisson/Gravity DML (PPML_DML), Attrition-Robust IPCW (IPCW_Panel), and CATE heterogeneity analysis (BLP / GATES / CLAN) with fold-isolated HDFE absorption, Correlated Random Effects (CRE), Bai (2009) Interactive Fixed Effects (IFE), leakage-free two-way panel cross-fitting, multi-way Cameron-Gelbach-Miller clustering, Driscoll-Kraay / Panel Newey-West HAC variance estimators, and multi-way wild cluster multiplier bootstraps.
 
 Keywords: double machine learning, panel data, fixed effects, interactive fixed effects, multi-way clustering, local projections, wild cluster bootstrap, heterogeneous treatment effects
 
-Archive layout note
--------------------
-`paneldml.ado` dispatches to architecture-suffixed plugin filenames (`paneldml_win64.plugin`, `paneldml_mac_arm64.plugin`, `paneldml_mac_x86_64.plugin`, `paneldml_linux64.plugin`), so `paneldml.pkg` lists all 4 precompiled plugins as standard flat `f` lines without requiring platform-specific `g` directives.
+Citation
+--------
+Sarkodie, S. A. (2026). paneldml: Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects and Multi-Way Inference (Version {tag}) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25454749
+
+Archive Contents (13 lowercase files; no .pkg or .toc)
+-------------------------------------------------------
+- paneldml.ado, paneldml.sthlp
+- paneldml_ensure_plugin.ado
+- paneldml_sens.ado, paneldml_sens.sthlp
+- paneldml_diag.ado, paneldml_diag.sthlp
+- paneldml_cate.ado, paneldml_cate.sthlp
+- paneldml_win64.plugin, paneldml_mac_arm64.plugin, paneldml_mac_x86_64.plugin, paneldml_linux64.plugin
+
+`paneldml.ado` dispatches to architecture-suffixed plugin filenames via `paneldml_ensure_plugin.ado`, so all 4 precompiled plugins can be listed directly in the SSC `.pkg` manifest as standard `f` lines.
 
 Best regards,
 Samuel Asumadu Sarkodie
@@ -143,14 +153,12 @@ def main() -> int:
             raise SystemExit(f"SHA256 mismatch for {plugin}: expected {expected_sums[plugin]}, got {actual}")
         print(f"Verified {plugin}: {actual}")
 
-    flat_pkg = build_flat_ssc_pkg((stata_dir / "paneldml.pkg").read_text(encoding="utf-8"))
     zip_name = f"paneldml_ssc_{args.tag}.zip"
     zip_path = out_dir / zip_name
 
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for fname in STATA_SOURCES:
             zf.write(stata_dir / fname, arcname=fname)
-        zf.writestr("paneldml.pkg", flat_pkg.encode("utf-8"))
         for plugin in PLUGINS:
             zf.write(plugins_dir / plugin, arcname=plugin)
 

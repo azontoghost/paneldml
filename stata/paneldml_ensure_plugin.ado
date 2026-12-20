@@ -1,5 +1,6 @@
-*! version 0.2.0  20dec2026  Platform-aware Stata SPI plugin loader
+*! version 0.1.0  20dec2026  Platform-aware Stata SPI plugin loader
 program define paneldml_ensure_plugin
+    version 17.0
     capture program list paneldml_plugin
     if _rc == 0 exit
     local os = lower("`c(os)'")

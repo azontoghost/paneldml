@@ -1,4 +1,4 @@
-*! version 0.2.0  19dec2026  Chernozhukov et al. (2022) Panel OVB Sensitivity Analysis
+*! version 0.1.0  20dec2026  Chernozhukov et al. (2022) Panel OVB Sensitivity Analysis
 program define paneldml_sens, rclass
     version 17.0
     if "`e(cmd)'" != "paneldml" error 301

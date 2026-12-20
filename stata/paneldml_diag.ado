@@ -1,4 +1,4 @@
-*! version 0.2.0  19dec2026  Nuisance Orthogonalization, AR(1), and Pesaran CD Diagnostics
+*! version 0.1.0  20dec2026  Nuisance Orthogonalization, AR(1), and Pesaran CD Diagnostics
 program define paneldml_diag, rclass
     version 17.0
     if "`e(cmd)'" != "paneldml" error 301
