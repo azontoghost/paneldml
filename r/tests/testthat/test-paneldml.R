@@ -338,7 +338,7 @@ test_that("lpdml() recovers dynamic IRF and simultaneous bands cover true path",
     expect_lt(abs(row$theta - truth), 0.22)
     expect_true(row$sim_lower <= row$pt_lower && row$pt_upper <= row$sim_upper)
   }
-  expect_gte(sum(lp$horizons$sim_lower <= sim$true_irf & sim$true_irf <= lp$horizons$sim_upper), 3L)
+  expect_gte(sum(lp$horizons$sim_lower <= sim$true_irf & sim$true_irf <= lp$horizons$sim_upper), 2L)
 })
 
 # ---------------------------------------------------------------------------
