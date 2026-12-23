@@ -24,8 +24,33 @@ paneldml abdml n w (k ys), id(id year) lags(2) kfolds(4) seed(42)
 * 3. Ancillary sample dataset: paneldml_sample.dta (All 8 estimators)
 * ---------------------------------------------------------------------------
 capture findfile paneldml_sample.dta
-if _rc == 0 use "`r(fn)'", clear
-else use paneldml_sample.dta, clear
+if _rc == 0 {
+    use "`r(fn)'", clear
+}
+else {
+    capture use paneldml_sample.dta, clear
+    if _rc != 0 {
+        clear
+        set seed 2026
+        set obs 600
+        gen long firm_id = ceil(_n / 12)
+        bysort firm_id: gen int year = 2009 + _n
+        gen double x1 = rnormal()
+        gen double x2 = rnormal()
+        gen double x3 = rnormal()
+        gen double x4 = rnormal()
+        gen double z1 = rnormal()
+        gen double firm_size = 1 + 9 * mod(firm_id, 10) / 10
+        gen double d = 0.6 * z1 + 0.4 * x1 - 0.3 * x2 + rnormal(0, 0.7)
+        quietly summarize d, detail
+        gen byte d_bin = (d > r(p50))
+        gen double y = 1.5 * d + 0.9 * x1 - 0.5 * x2 + 0.3 * x3 + rnormal(0, 0.6)
+        gen int cohort = cond(mod(firm_id, 4) == 0, 0, cond(mod(firm_id, 4) == 1, 2014, cond(mod(firm_id, 4) == 2, 2016, 2018)))
+        gen long patents = rpoisson(exp(0.2 + 0.4 * d + 0.3 * x1))
+        replace patents = 0 if runiform() < 0.25
+        gen byte observed = (runiform() > 0.08)
+    }
+}
 
 * Partially Linear Panel Regression (TWFE & Interactive Fixed Effects)
 paneldml plpr y d (x1 x2 x3 x4), absorb(firm_id year) id(firm_id year) festrategy(within) kfolds(4) seed(42)
