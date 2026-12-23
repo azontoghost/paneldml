@@ -13,7 +13,7 @@ program define paneldml_ensure_plugin
     local pname "paneldml_`arch'.plugin"
 
     * Try loading from adopath first via top-level runner (Stata forbids nested program define)
-    _paneldml_load_plugin "`pname'"
+    capture _paneldml_load_plugin "`pname'"
     if _rc == 0 exit
 
     local pdir = subinstr("`c(sysdir_plus)'p", "\", "/", .)
@@ -33,7 +33,7 @@ program define paneldml_ensure_plugin
         }
     }
 
-    _paneldml_load_plugin "`dest'"
+    capture _paneldml_load_plugin "`dest'"
     if _rc != 0 {
         di as text "Refreshing cached plugin `pname' from GitHub Releases..."
         capture copy "`url'" "`dest'", replace
@@ -41,10 +41,11 @@ program define paneldml_ensure_plugin
             di as error "Failed to refresh `pname' from `url'."
             exit _rc
         }
-        _paneldml_load_plugin "`dest'"
+        capture _paneldml_load_plugin "`dest'"
         if _rc != 0 {
-            di as error "Failed to load Stata plugin `dest' (rc=" _rc ")."
-            exit _rc
+            local rc = _rc
+            di as error "Failed to load Stata plugin `dest' (rc=`rc')."
+            exit `rc'
         }
     }
 end
