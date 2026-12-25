@@ -137,7 +137,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: r-cran-tarball
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.os == 'windows-latest' && '1.100.1' || 'stable' }}
       - name: Add Windows GNU Rust target for Rtools
         if: matrix.os == 'windows-latest'
         shell: bash
