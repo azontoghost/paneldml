@@ -19,6 +19,7 @@ This is a resubmission of `paneldml` 0.1.0 addressing the incoming pretest failu
 ## Notes for CRAN reviewers
 
 * `paneldml` wraps a pure-Rust numerical core (`paneldml-core` using `faer` and `rayon`, no external BLAS/LAPACK).
+* Neither `paneldml-core` nor `paneldml-r` calls `std::process::exit()`, `_exit()`, or `abort()`; all runtime errors are propagated to R via `extendr_api::Result<T>`. Any `abort`/`exit`/`_exit` symbol flagged in `rust/target/release/libpaneldml.a` on `r-devel-linux-x86_64-debian-gcc` originates solely from Rust's standard library (`libstd`) runtime.
 * All Rust crate dependencies are vendored offline in `src/rust/vendor.tar.xz` with full crate authorship and license attribution in `inst/AUTHORS`.
 * `Makevars` and `Makevars.win` cap `CARGO_BUILD_JOBS=2` during CRAN checks and remove temporary `.cargo` and `src/rust/vendor` directories after compilation.
 * `SystemRequirements: Cargo (rustc package manager), rustc (>= 1.78)`.
