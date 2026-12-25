@@ -5,7 +5,7 @@ build-backend = "maturin"
 
 [project]
 name = "paneldml"
-version = "0.1.1"
+version = "0.1.2"
 description = "Panel-Native Double/Debiased Machine Learning with HDFE, Interactive Fixed Effects, Multi-Way Clustering, and Wild Bootstrap in Rust."
 readme = "../README.md"
 requires-python = ">=3.9"
@@ -25,7 +25,6 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Rust",
     "Programming Language :: Python :: 3",
