@@ -9,7 +9,7 @@
 [![R CRAN](https://img.shields.io/badge/R%20CRAN-0.1.0%20submitted-276dc3.svg)](#r)
 [![Stata](https://img.shields.io/badge/Stata-17%2B%20SPI%20Plugin-1a5276.svg)](#stata)
 [![Rust MSRV](https://img.shields.io/badge/Rust-1.78%2B-dea584.svg)](https://www.rust-lang.org/)
-[![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 **Panel-Native Double/Debiased Machine Learning with High-Dimensional Fixed Effects, Interactive Factors, and Multi-Way Inference in Python, R, and Stata.**
 
@@ -465,7 +465,7 @@ If you use `paneldml` in academic research, please cite the software:
 
 ## License & Contact
 
-Dual-licensed under **MIT** or **Apache-2.0** (see `LICENSE-MIT` and `LICENSE-APACHE`; CRAN R distribution uses `MIT + file LICENSE`).
+Licensed under **Apache-2.0** (see `LICENSE`). Enterprise calibration, private modules, and commercial support are available from El99Link Research and Technologies LTD (`asumadusarkodiesamuel@yahoo.com`).
 
 * **Author:** Samuel Asumadu Sarkodie (El99Link Research and Technologies LTD, Kumasi, Ghana)
 * **ORCID:** [https://orcid.org/0000-0001-5035-5983](https://orcid.org/0000-0001-5035-5983)
