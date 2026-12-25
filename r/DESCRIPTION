@@ -19,7 +19,7 @@ Description: Implements Panel-Native Double/Debiased Machine Learning (DML)
     cluster multiplier bootstraps, CATE heterogeneity analysis (BLP, GATES,
     CLAN), and optimal policy trees.
 Copyright: see inst/AUTHORS for bundled Rust crate copyrights
-License: MIT + file LICENSE
+License: Apache-2.0 + file LICENSE
 Encoding: UTF-8
 RoxygenNote: 7.3.2
 Depends:
