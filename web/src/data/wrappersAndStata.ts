@@ -808,7 +808,7 @@ d
 d Requires: Stata version 17
 d Distribution-Date: 20261209
 d
-d Author: Samuel Asumadu Sarkodie, Independent Researcher
+d Author: Samuel Asumadu Sarkodie, El99Link Research and Technologies LTD, Kumasi, Ghana
 d Support: email asumadusarkodiesamuel@yahoo.com
 d URL: https://github.com/azontoghost/paneldml
 d
@@ -839,7 +839,7 @@ g LINUX64 paneldml_linux64.plugin`,
     code: `# stata/stata.toc
 v 3
 d 'PANELDML': Panel-Native Double/Debiased Machine Learning (Rust Core)
-d Samuel Asumadu Sarkodie, Independent Researcher
+d Samuel Asumadu Sarkodie, El99Link Research and Technologies LTD, Kumasi, Ghana
 d https://github.com/azontoghost/paneldml
 p paneldml Panel-native Double Machine Learning with HDFE, IFE, multi-way clustering, and wild bootstrap
 

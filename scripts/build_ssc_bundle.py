@@ -95,7 +95,7 @@ Version:               {tag}
 Requires:              Stata 17.0
 External-Dependencies: None (self-contained; no external SSC packages required)
 Author-Name:           Samuel Asumadu Sarkodie
-Author-Affiliation:    Independent Researcher
+Author-Affiliation:    El99Link Research and Technologies LTD, Kumasi, Ghana
 Author-Email:          asumadusarkodiesamuel@yahoo.com
 Author-ORCID:          https://orcid.org/0000-0001-5035-5983
 Repository:            https://github.com/azontoghost/paneldml
@@ -130,7 +130,7 @@ You may either mirror the 4 `.plugin` binaries from the release URLs above as st
 
 Best regards,
 Samuel Asumadu Sarkodie
-Independent Researcher
+El99Link Research and Technologies LTD, Kumasi, Ghana
 asumadusarkodiesamuel@yahoo.com
 https://orcid.org/0000-0001-5035-5983
 """

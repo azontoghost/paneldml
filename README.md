@@ -467,7 +467,7 @@ If you use `paneldml` in academic research, please cite the software:
 
 Dual-licensed under **MIT** or **Apache-2.0** (see `LICENSE-MIT` and `LICENSE-APACHE`; CRAN R distribution uses `MIT + file LICENSE`).
 
-* **Author:** Samuel Asumadu Sarkodie (Independent Researcher)
+* **Author:** Samuel Asumadu Sarkodie (El99Link Research and Technologies LTD, Kumasi, Ghana)
 * **ORCID:** [https://orcid.org/0000-0001-5035-5983](https://orcid.org/0000-0001-5035-5983)
 * **Support & Issues:** [github.com/azontoghost/paneldml/issues](https://github.com/azontoghost/paneldml/issues)
 * **Email:** asumadusarkodiesamuel@yahoo.com

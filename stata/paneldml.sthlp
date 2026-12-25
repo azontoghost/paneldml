@@ -114,7 +114,7 @@ and {helpb paneldml_cate}.
 {title:Author & Citation}
 
 {pstd}
-Samuel Asumadu Sarkodie, Independent Researcher{break}
+Samuel Asumadu Sarkodie, El99Link Research and Technologies LTD, Kumasi, Ghana{break}
 Email: {browse "mailto:asumadusarkodiesamuel@yahoo.com":asumadusarkodiesamuel@yahoo.com}{break}
 ORCID: {browse "https://orcid.org/0000-0001-5035-5983":0000-0001-5035-5983}{break}
 DOI: {browse "https://doi.org/10.5281/zenodo.25454749":10.5281/zenodo.25454749}{break}
